@@ -57,6 +57,22 @@ describe('FR-D10 古い月次系列', () => {
   })
 })
 
+describe('FR-D10 日々の更新は、待っている月次系列の取り直しと重ねない（実装のレビュー）', () => {
+  it('設定のボタンのジョブが待っている銘柄は、日々の更新の項目に入れない', async () => {
+    await core.idle()
+    const all = db()
+      .all<{ id: string }>('SELECT id FROM fetch_state WHERE last_monthly IS NOT NULL')
+      .map((x) => x.id)
+    setMonthly(all, OLD)
+    const id = core.svc.jobs.enqueue('monthly', ['M:JP:8058'])
+    expect(id).toBeGreaterThan(0)
+    const items = core.svc.jobs.planFor('daily')
+    expect(items).not.toContain('M:JP:8058')
+    expect(items.some((x) => x.startsWith('M:'))).toBe(true)
+    await core.idle()
+  })
+})
+
 describe('FR-S7 FR-D10 銘柄を指定した取り直しは月次系列も取る', () => {
   it('日足（全期間）に続けて月次系列の項目を積む', async () => {
     const id = await call('jobs.refetch', { ids: ['JP:8058', 'JP:8001'] })

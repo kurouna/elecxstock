@@ -73,7 +73,7 @@ import { setMaximized } from '../../lib/paneMax'
 import { IS_FREE } from '../../lib/windowSlot'
 import { MASK, privacy } from '../../lib/privacy.svelte'
 import { localX } from '../../lib/pointer'
-import { dropRead, valChart, valCross, valRead, valYear } from '../../lib/valueBand'
+import { dropRead, valChart, valCross, valNote, valRead, valYear } from '../../lib/valueBand'
 import { SelectionFollow } from '../../lib/selection'
 import { liveConditions } from '../../lib/screens'
 import {
@@ -560,6 +560,7 @@ const vHead = $derived(fwd?.value && vYear ? valRead(fwd, vYear.i) : null)
 const vci = $derived(fwd?.value && fcross >= 0 && fcross < fwd.value.shown ? fcross : -1)
 const vRead = $derived(fwd?.value && vci >= 0 ? valRead(fwd, vci) : null)
 const dRead = $derived(fwd ? dropRead(fwd) : null)
+const vNote = $derived(fwd ? valNote(fwd, app.status?.monthlyStale) : null)
 function valMove(e: MouseEvent) {
   if (!vGeom) return
   card = 'val'
@@ -1065,11 +1066,12 @@ onMount(() =>
             <div class="vhead" data-testid="sim-val-head">
               <span class="vyr">{t('sim.val.head', { n: vHead.year })}</span>
               <span class="vlo num">{money(vHead.lo)}</span>
-              {#if vHead.rel != null}<span class="vrel num" class:up={vHead.rel > 5e-4} class:down={vHead.rel < -5e-4}>（{t(fwd.held ? 'sim.val.relHeld' : 'sim.val.rel', { p: pct(vHead.rel, 0) })}）</span>{/if}
-              <span class="dim">〜</span>
+              {#if vHead.rel != null}<span class="vrel num" class:up={vHead.rel > 5e-4} class:down={vHead.rel < -5e-4}>{t(fwd.held ? 'sim.val.relHeld' : 'sim.val.rel', { p: pct(vHead.rel, 0) })}</span>{/if}
+              <span class="dim">{t('sim.val.range')}</span>
               <span class="vhi num">{money(vHead.hi)}</span>
               <span class="vrv">· {t('sim.val.recv')} <b class="num">{money(vHead.recv)}</b></span>
-              {#if vYear.capped}<span class="vcap">{t('sim.val.capped')}</span><span class="dim">{t('sim.val.cappedWhy', { n: fwd.value.years })}</span>{/if}
+              <!-- 打ち切りの札は出し入れせず、場所を取ったまま見えなくする（見出しの高さ・図の位置を変えない） -->
+              <span class="vcapw" class:on={vYear.capped}><span class="vcap">{t('sim.val.capped')}</span><span class="dim">{t('sim.val.cappedWhy', { n: fwd.value.years })}</span></span>
             </div>
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="chart" bind:clientWidth={vw} bind:clientHeight={vh} onmousemove={valMove} onmouseleave={() => (fcross = -1)}>
@@ -1098,15 +1100,17 @@ onMount(() =>
             </div>
           {:else}
             <div class="vnone dim" data-testid="sim-val-none">
-              <span>{fwd.draws < 6 ? t('sim.val.none', { n: fwd.draws }) : t('sim.val.noData')}</span>
-              {#if (app.status?.monthlyStale ?? 0) > 0}<span>{t('sim.val.refetchHint', { n: (app.status?.monthlyStale ?? 0).toLocaleString() })}</span>{/if}
+              {#if vNote}
+                <span>{t(vNote.key, { n: vNote.n })}</span>
+                {#if vNote.stale > 0}<span>{t('sim.val.refetchHint', { n: vNote.stale.toLocaleString() })}</span>{/if}
+              {/if}
             </div>
           {/if}
           <div class="vdrop" data-testid="sim-drop">
             {#if dRead}
-              <span class="vdk" title={t('sim.drop.hint')}>{t('sim.drop', { y: dRead.year })} ⓘ</span>
+              <span class="vdk" title={t('sim.n.drop', { y: dRead.year, p: pct((fwd.drop?.ratio ?? 1) - 1) })}>{t('sim.drop', { y: dRead.year })} ⓘ</span>
               <span>{t('sim.drop.y1')} <b class="num">{money(dRead.v1)}</b>{#if dRead.rel != null} <span class="num" class:up={dRead.rel > 5e-4} class:down={dRead.rel < -5e-4}>{pct(dRead.rel, 0)}</span>{/if}{#if dRead.src}<span class="dim">{dRead.src === 's17' ? ` (${t('sim.mark.s17')})` : dRead.src === 'market' ? ` (${t('sim.mark.market')})` : ''}</span>{/if}</span>
-              <span class="vback">· {#if dRead.noDiv}{t('sim.drop.noDiv')}{:else if dRead.back != null}{t(fwd.held ? 'sim.drop.backHeld' : 'sim.drop.back', { n: dRead.back })}{:else}{t(fwd.held ? 'sim.drop.neverHeld' : 'sim.drop.never', { h: settings.horizon })}{/if}</span>
+              <span class="vback">· {#if dRead.back.kind === 'above'}{t(fwd.held ? 'sim.drop.aboveHeld' : 'sim.drop.above')}{:else if dRead.back.kind === 'noDiv'}{t('sim.drop.noDiv')}{:else if dRead.back.kind === 'year'}{t(fwd.held ? 'sim.drop.backHeld' : 'sim.drop.back', { n: dRead.back.n })}{:else}{t(fwd.held ? 'sim.drop.neverHeld' : 'sim.drop.never', { h: settings.horizon })}{/if}</span>
             {:else}
               <span class="dim">{t('sim.drop.none')}</span>
             {/if}
@@ -1805,6 +1809,15 @@ onMount(() =>
   .vhead .vrv b {
     color: var(--gold);
     font-weight: 500;
+  }
+  .vhead .vcapw {
+    display: inline-flex;
+    gap: 2px 8px;
+    align-items: baseline;
+    visibility: hidden;
+  }
+  .vhead .vcapw.on {
+    visibility: visible;
   }
   .vhead .vcap {
     font-size: var(--fs-1);

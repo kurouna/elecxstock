@@ -294,20 +294,21 @@ describe('FR-SIM13 評価額の幅と下落シナリオ（スタブ。docs/desig
     const f = r.fwd
     expect(f.draws).toBeGreaterThan(0)
     expect(f.value0).toBeGreaterThan(0)
-    if (f.draws >= 6) {
-      expect(f.value?.shown).toBe(Math.min(S.horizon, 10))
-      for (let t = 0; t < f.value!.shown; t++) expect(f.value!.p10[t]!).toBeLessThanOrEqual(f.value!.p90[t]!)
-    } else expect(f.value).toBeNull()
+    // スタブは引ける年が 6 年以上ある
+    expect(f.draws).toBeGreaterThanOrEqual(6)
+    expect(f.value?.shown).toBe(Math.min(S.horizon, 10))
+    for (let t = 0; t < f.value!.shown; t++) expect(f.value!.p10[t]!).toBeLessThanOrEqual(f.value!.p90[t]!)
     expect(f.drop).not.toBeNull()
     expect(f.drop!.year).toBeLessThan(Number(r.asOf.slice(0, 4)))
     expect(f.drop!.src).toBeNull()
   })
-  it('1 銘柄: 下落シナリオの出どころが付く。8002（無配）は元本に戻る年を数えない', async () => {
+  it('1 銘柄: 下落シナリオの出どころが付く。8002（無配）は元本に戻る年を数えない（下回らないときは 0）', async () => {
     const one = await call('sim.run', { ids: ['JP:8058'], settings: S })
     expect(['own', 's17', 'market']).toContain(one.fwd.drop!.src)
     const nd = await call('sim.run', { ids: ['JP:8002'], settings: S })
     expect(nd.fwd.y1).toBe(0)
-    expect(nd.fwd.drop!.back).toBeNull()
+    // 下げた年なら null（無配で戻らない）、上げた年なら 0（下回らない）
+    expect(nd.fwd.drop!.back).toBe(nd.fwd.drop!.v1 >= nd.fwd.amount ? 0 : null)
   })
   it('全銘柄の 12 月の終値（母集団）は 1 回だけ読む。2 回目は速い', async () => {
     const { SimData } = await import('@core/sim')

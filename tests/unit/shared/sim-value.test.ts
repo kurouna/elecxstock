@@ -177,14 +177,27 @@ describe('FR-SIM13 株価の前年比（異常値・中央値で埋める）', (
 
 describe('FR-SIM13 下落シナリオ（TOPIX の最悪の年を 1 年目に当てる）', () => {
   it('TOPIX の前年比がいちばん低い年（今年より前。同じなら新しい年）。無ければ null', () => {
-    expect(dropYear(yrs({ 2007: 100, 2008: 58, 2009: 60, 2020: 100, 2021: 59 }), 2026)).toEqual({ year: 2008, ratio: 0.58 })
-    expect(dropYear(yrs({ 2019: 100, 2020: 50, 2021: 25 }), 2026)?.year).toBe(2021)
+    const long = (o: Record<number, number>) => {
+      // 2001〜2025 年の 12 月の終値（既定は毎年 +2%）に、o の年の値を上書きする
+      const m = new Map<number, number>()
+      let c = 100
+      for (let y = 2001; y <= 2025; y++) {
+        c *= 1.02
+        m.set(y, c)
+      }
+      for (const [y, v] of Object.entries(o)) m.set(Number(y), v * (m.get(Number(y) - 1) ?? 100))
+      return m
+    }
+    expect(dropYear(long({ 2008: 0.58, 2020: 0.9 }), 2026)).toMatchObject({ year: 2008, ratio: expect.closeTo(0.58, 6) })
+    expect(dropYear(long({ 2008: 0.6, 2021: 0.6 }), 2026)?.year).toBe(2021)
     expect(dropYear(yrs({ 2025: 100, 2026: 10 }), 2026)).toBeNull()
     expect(dropYear(new Map(), 2026)).toBeNull()
   })
   it('配当の累計で元本に戻る年。届かなければ null、1 年目の配当が 0 なら数えない', () => {
     expect(backYear(600, [100, 200, 300, 400], 1000)).toBe(4)
-    expect(backYear(1000, [100], 1000)).toBe(1)
+    // 1 年目の評価額が元本を下回らなければ 0（戻る年を数えない）
+    expect(backYear(1000, [100], 1000)).toBe(0)
+    expect(backYear(1200, [0, 0], 1000)).toBe(0)
     expect(backYear(100, [100, 200], 1000)).toBeNull()
     expect(backYear(600, [0, 0, 0, 0, 0], 1000)).toBeNull()
   })
@@ -261,11 +274,38 @@ describe('FR-SIM13 組み立て（sim.run の結果）', () => {
     expect(r.fwd.drop!.v1 / r.fwd.value0).toBeCloseTo(0.55, 2)
   })
   it('無配なら元本に戻る年は null（下落シナリオの評価額は出す）', () => {
-    const r = simulate({ ...base, etf, pricePool: pool, stocks: [stock('A', decOf(2001, 2025, 1000, wave), [])] })
+    // 2008 年に下げる銘柄（上げた年なら 1 年目も元本を下回らず、戻る年は 0）
+    const r = simulate({
+      ...base,
+      etf,
+      pricePool: pool,
+      stocks: [
+        stock(
+          'A',
+          decOf(2001, 2025, 1000, (y) => (y === 2008 ? 0.7 : wave(y))),
+          [],
+        ),
+      ],
+    })
     expect(r.fwd.y1).toBe(0)
     expect(r.fwd.drop?.back).toBeNull()
     expect(r.fwd.drop!.v1).toBeGreaterThan(0)
     expect(r.fwd.value).not.toBeNull()
+  })
+  it('下落の年に上がった銘柄は、1 年目も元本を下回らない（戻る年は 0）', () => {
+    const r = simulate({
+      ...base,
+      etf,
+      pricePool: pool,
+      stocks: [
+        stock(
+          'A',
+          decOf(2001, 2025, 1000, (y) => (y === 2008 ? 1.1 : wave(y))),
+        ),
+      ],
+    })
+    expect(r.fwd.drop!.v1).toBeGreaterThan(r.fwd.value0)
+    expect(r.fwd.drop!.back).toBe(0)
   })
   it('TOPIX 連動 ETF が無ければ下落シナリオは null。母集団が無ければ幅も下落シナリオも null', () => {
     const r = simulate({ ...base, etf: null, pricePool: pool, stocks: [stock('A', decOf(2001, 2025, 1000, wave))] })
@@ -279,5 +319,86 @@ describe('FR-SIM13 組み立て（sim.run の結果）', () => {
     const r = simulate({ ...base, etf, pricePool: pool, stocks: [etf] })
     expect(r.fwd.drop?.src).toBe('own')
     expect(r.fwd.filled.stocks).toBe(0)
+  })
+})
+
+describe('FR-SIM13 下落シナリオは値下がりの年だけ・長い価格があるときだけ（実装のレビュー）', () => {
+  const dec = (from: number, to: number, g: (y: number) => number) => {
+    const m = new Map<number, number>()
+    let c = 100
+    for (let y = from; y <= to; y++) {
+      c *= g(y)
+      m.set(y, c)
+    }
+    return m
+  }
+  it('どの年も上がった（前年比が 1 以上）なら null', () => {
+    expect(
+      dropYear(
+        dec(2001, 2025, () => 1.05),
+        2026,
+      ),
+    ).toBeNull()
+  })
+  it('TOPIX 連動 ETF の 12 月の終値が日足の 3 年分しかない（月次系列がまだ無い）なら null', () => {
+    expect(
+      dropYear(
+        dec(2023, 2025, (y) => (y === 2024 ? 0.8 : 1.1)),
+        2026,
+      ),
+    ).toBeNull()
+  })
+})
+
+describe('FR-SIM13 FR-SIM11 保有のときの評価額の幅（元本は今の評価額）', () => {
+  it('今の評価額と元本が同じ。下回った通り・元本に戻る年は今の評価額と比べる', () => {
+    const daily2 = (from: string, to: string, c: number) => {
+      const out: { d: string; c: number }[] = []
+      for (let d = from; d <= to; d = addDays(d, 1)) if (isTradingDay(d)) out.push({ d, c })
+      return out
+    }
+    const decs = new Map<number, number>()
+    let c = 1000
+    for (let y = 2001; y <= 2022; y++) {
+      c *= y === 2008 ? 0.6 : 1.03
+      decs.set(y, c)
+    }
+    const st: SimStock = {
+      id: 'A',
+      kind: 'stock',
+      market: 'P',
+      sector33: '銀行業',
+      px: buildPx(
+        [...decs].map(([y, v]) => ({ d: `${y}-12-01`, c: v })),
+        daily2('2023-01-04', TODAY, 1500),
+      ),
+      divs: [
+        { date: '2025-03-27', amount: 30 },
+        { date: '2025-09-26', amount: 30 },
+        { date: '2026-03-27', amount: 30 },
+        { date: '2026-09-28', amount: 30 },
+      ],
+      divFrom: '2016-01-01',
+    }
+    const r = simulate({
+      today: TODAY,
+      total: 1,
+      members: () => [],
+      stressPool: POOL,
+      settings: { ...DEFAULT_SIM, horizon: 20 },
+      stocks: [st],
+      etf: st,
+      pricePool: [{ id: 'P', s17: '銀行', dec: decs }],
+      held: new Map([['A', { qty: 200, net: 1 }]]),
+    })
+    const f = r.fwd
+    expect(f.held).toBe(true)
+    expect(f.amount).toBeCloseTo(200 * 1500)
+    expect(f.value0).toBeCloseTo(f.amount)
+    expect(f.value).not.toBeNull()
+    expect(f.drop?.year).toBe(2008)
+    expect(f.drop!.v1).toBeCloseTo(f.value0 * 0.6, 0)
+    // 1 年目の配当 200 株 × 60 円 = 12,000 円。下げた 40% を埋めるのは 10 年目
+    expect(f.drop!.back).toBe(10)
   })
 })

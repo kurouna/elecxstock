@@ -11,18 +11,20 @@ const pct = (v: number) => retText(v * 100)
 const tone = (v: number) => retCls(v * 100)
 const lab = (v: number) => sgn(v * 100, 0, '%')
 const axis = $derived(hrAxis(data.rows))
-/** 両端の文字の幅（描くときに 1 回測る。表示倍率に関係しない px） */
+/**
+ * 両端の文字の幅（描くときに 1 回測る。表示倍率に関係しない px）。描く文字（.lab: --fs-0 の等幅）と同じ字体で測る
+ * （欄の字体（本文の 11px）で測ると、余白が文字より 20px ほど広くなり、棒が細くなった）
+ */
 let ctx: CanvasRenderingContext2D | null = null
-let fontOf = $state('10px monospace')
-let host = $state<HTMLElement | null>(null)
-$effect(() => {
-  if (host) fontOf = getComputedStyle(host).font || fontOf
-})
+const labFont = () => {
+  const cs = getComputedStyle(document.documentElement)
+  return `400 ${cs.getPropertyValue('--fs-0').trim() || '10px'} ${cs.getPropertyValue('--mono').trim() || 'monospace'}`
+}
 const pad = $derived.by(() => {
   if (typeof document === 'undefined') return 40
   ctx ??= document.createElement('canvas').getContext('2d')
   if (!ctx) return 40
-  ctx.font = fontOf
+  ctx.font = labFont()
   return hrPad(data.rows.flatMap((r) => [lab(r.p10), lab(r.p90)]).map((s) => ctx!.measureText(s).width))
 })
 let widths = $state<number[]>([])
@@ -40,10 +42,10 @@ let widths = $state<number[]>([])
       <div class="c r num" class:dim={ref}>{r.win}/{r.n}</div>
       <div class="c r num {tone(r.p50)}">{pct(r.p50)}<small>{t('si.hr.perYear')}</small></div>
       <div class="c">
-        <div class="hr-bar" bind:clientWidth={widths[i]} bind:this={host}>
+        <div class="hr-bar" bind:clientWidth={widths[i]}>
           {#if widths[i]}
             {@const b = hrBar(r, axis, widths[i], pad)}
-            <svg viewBox={`0 0 ${widths[i]} 22`} aria-hidden="true">
+            <svg viewBox={`0 0 ${widths[i]} 22`} aria-hidden="true" data-pad={pad}>
               <line class="zero" x1={b.zero} x2={b.zero} y1="1" y2="21" />
               <rect class="rng" x={b.lo} y="6" width={Math.max(2, b.hi - b.lo)} height="10" rx="1" />
               <line class="mid" x1={b.mid} x2={b.mid} y1="3" y2="19" />
@@ -53,7 +55,7 @@ let widths = $state<number[]>([])
             </svg>
           {/if}
         </div>
-        <div class="hr-txt num">{lab(r.p10)}〜{lab(r.p90)}</div>
+        <div class="hr-txt num">{t('si.hr.span', { lo: lab(r.p10), hi: lab(r.p90) })}</div>
       </div>
     {/each}
   </div>
@@ -62,15 +64,20 @@ let widths = $state<number[]>([])
   </div>
   <div class="hr-worst" data-testid="si-hold-worst">
     <div class="hr-wt">{t('si.hr.worst')}</div>
+    <!-- 3 行を 1 つの grid に置き、列（同じ月の TOPIX など）の位置を行どうしでそろえる -->
+    <div class="hr-wg">
     {#each data.rows as r (r.months)}
       {@const w = worstLine(r)}
       <div class="hr-wr">
         <span>{t('si.hr.years', { n: w.years })}</span>
-        <span>{t('si.hr.worstAt', { m: w.start })} <b class="num {tone(w.main)}">{pct(w.main)}{#if w.perYear}<small>{t('si.hr.perYear')}</small>{/if}</b>{#if w.total != null}<span class="muted">（{t('si.hr.worstTotal', { n: w.years, p: pct(w.total) })}）</span>{/if}</span>
+        <span>{t('si.hr.worstAt', { m: w.start })} <b class="num {tone(w.main)}">{pct(w.main)}{#if w.perYear}<small>{t('si.hr.perYear')}</small>{/if}</b>{#if w.total != null}<span class="muted">{t('si.hr.worstTotal', { n: w.years, p: pct(w.total) })}</span>{/if}</span>
         <span class="hr-tp">{#if w.topix != null}{t('si.hr.topix', { p: `${pct(w.topix)}${w.perYear ? t('si.hr.perYear') : ''}` })}{/if}</span>
       </div>
     {/each}
+    </div>
   </div>
+  <!-- 読み方は title だけでなくカードの中にも書く（キーボードでも読める。FR-KB4） -->
+  <div class="hr-foot" data-testid="si-hold-foot">{t('si.hr.foot')}</div>
 
 <style>
   .hr-h {
@@ -220,16 +227,25 @@ let widths = $state<number[]>([])
     color: var(--text-3);
     margin-bottom: 2px;
   }
-  .hr-wr {
+  .hr-wg {
     display: grid;
-    grid-template-columns: 40px minmax(0, auto) minmax(0, 1fr);
+    grid-template-columns: 40px max-content minmax(0, 1fr);
     column-gap: 10px;
+    row-gap: 2px;
     align-items: baseline;
-    padding: 1px 0;
+  }
+  .hr-wr {
+    display: contents;
   }
   .hr-wr b {
     font-weight: 600;
     font-size: var(--fs-2);
+  }
+  .hr-foot {
+    margin-top: 6px;
+    font-size: var(--fs-0);
+    color: var(--text-3);
+    line-height: 1.5;
   }
   .hr-tp {
     color: var(--text-3);
@@ -243,7 +259,7 @@ let widths = $state<number[]>([])
     .hr-txt {
       display: block;
     }
-    .hr-wr {
+    .hr-wg {
       grid-template-columns: 40px minmax(0, 1fr);
     }
     .hr-tp {

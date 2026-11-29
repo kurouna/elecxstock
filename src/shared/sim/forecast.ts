@@ -432,19 +432,30 @@ export function priceRatios(
     return { r: mkt ?? 1, src: 'market' as const }
   })
 }
-/** 下落シナリオの年（§2.3）: TOPIX 連動 ETF の 12 月から 12 月への前年比がいちばん低い年（今年より前。同じなら新しい年）。無ければ null */
+/** 下落シナリオの年を選ぶのに要る、TOPIX 連動 ETF の前年比の年数（月次系列が無く日足の数年分しかないときに、浅い下げの年を選ばない） */
+export const DROP_MIN_YEARS = 15
+/**
+ * 下落シナリオの年（§2.3）: TOPIX 連動 ETF の 12 月から 12 月への前年比がいちばん低い年（今年より前。同じなら新しい年）。
+ * 前年比が DROP_MIN_YEARS 年に満たない（長い価格が無い）・いちばん低い年でも下がっていない（1 以上）なら null（実装のレビュー）
+ */
 export function dropYear(etfDec: Map<number, number>, thisYear: number): { year: number; ratio: number } | null {
   let best: { year: number; ratio: number } | null = null
+  let n = 0
   for (const y of [...etfDec.keys()].sort((a, b) => a - b)) {
     if (y >= thisYear) continue
     const r = yearRatio(etfDec, y)
     if (r == null) continue
+    n++
     if (!best || r <= best.ratio + 1e-12) best = { year: y, ratio: r }
   }
-  return best
+  return best && n >= DROP_MIN_YEARS && best.ratio < 1 ? best : null
 }
-/** 株価が戻らなくても、配当の累計で元本に戻る年（§2.3）: v1 + cum(t) ≥ amount の最初の t（horizon まで）。1 年目の配当が 0・届かなければ null */
+/**
+ * 株価が戻らなくても、配当の累計で元本に戻る年（§2.3）: v1 + cum(t) ≥ amount の最初の t（horizon まで）。
+ * 1 年目の評価額が元本を下回らなければ 0。1 年目の配当が 0・届かなければ null
+ */
 export function backYear(v1: number, cums: number[], amount: number): number | null {
+  if (v1 >= amount) return 0
   if (!(cums[0]! > 0)) return null
   for (let t = 0; t < cums.length; t++) if (v1 + cums[t]! >= amount) return t + 1
   return null

@@ -356,7 +356,8 @@ for (const [i, v] of ['4.5', '5.5'].entries()) {
 await press(page, 'Enter')
 await sleep(1500)
 await shot(page, 'yield-settings')
-await press(page, 'Escape')
+// 入力欄にいるときの Esc はまずタブに移り、もう 1 回でダイアログを閉じる（docs/design-dialogs.md）
+await press(page, 'Escape', 'Escape')
 await settings.waitFor({ state: 'detached' })
 const yl = chart.locator('.legend .yl').first()
 await yl.waitFor()

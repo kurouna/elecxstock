@@ -192,3 +192,31 @@ describe('FR-I13 今の利回り以上だった月', () => {
     ).toBeNull()
   })
 })
+
+describe('FR-I12 TOPIX の真ん中は同じ始まりの月（実装のレビュー）', () => {
+  it('TOPIX が行の始まりの月の一部しか無ければ、その行の TOPIX の真ん中は null（いちばん悪かった月の TOPIX は月ごと）', () => {
+    const tr = totalReturnIndex(
+      closes('2016-10', 121, (k) => 100 * 1.1 ** (k / 12)),
+      [],
+      '2016-01-01',
+      TODAY,
+    )
+    // TOPIX は 2023-10 から（保存期間の分だけ）
+    const tp = totalReturnIndex(
+      closes('2023-10', 37, (k) => 100 * 1.05 ** (k / 12)),
+      [],
+      '2016-01-01',
+      TODAY,
+    )
+    const r = holdReturns(tr, tp)!
+    for (const row of r.rows) expect(row.topix50, String(row.months)).toBeNull()
+    // 全部の始まりの月を覆えば出す
+    const full = totalReturnIndex(
+      closes('2016-10', 121, (k) => 100 * 1.05 ** (k / 12)),
+      [],
+      '2016-01-01',
+      TODAY,
+    )
+    expect(holdReturns(tr, full)!.rows[0]!.topix50).not.toBeNull()
+  })
+})

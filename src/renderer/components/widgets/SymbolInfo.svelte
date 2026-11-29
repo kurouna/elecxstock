@@ -519,7 +519,7 @@ onMount(() =>
         </div>
       {/if}
       {#if ymon && m?.yieldTrailing != null}
-        <div class="ymon" data-testid="si-ymon"><span>{t('si.ymon', { v: `${fmt(m.yieldTrailing)}%` })} <b class="num">{ymon.k}/{ymon.n}</b></span><span class="muted num">{ymon.from}〜{ymon.to}</span></div>
+        <div class="ymon" data-testid="si-ymon"><span>{t('si.ymon', { v: `${fmt(m.yieldTrailing)}%` })} <b class="num">{ymon.k}/{ymon.n}</b></span><span class="muted num">{t('si.ymonRange', { from: ymon.from, to: ymon.to })}</span></div>
       {/if}
       {#if yd.kind !== 'hidden' && extra?.yieldPath}
         <YieldBreakdown path={extra.yieldPath} view={yd} {reit} bind:tip={ydTip} onopen={() => void ydOpenPlane()} />

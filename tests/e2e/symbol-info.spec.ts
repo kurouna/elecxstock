@@ -221,7 +221,14 @@ test.describe('持った期間ごとの結果と今の利回り以上だった�
     await expect(hold).toContainText(/\d+\/\d+/)
     await expect(hold.getByTestId('si-hold-worst')).toContainText('いちばん悪かった月')
     await expect(hold.getByTestId('si-hold-worst')).toContainText('同じ月の TOPIX')
+    // いちばん悪かった月の 3 行は列がそろう（同じ月の TOPIX の左端が行どうしで同じ）
+    const tpx = await hold.locator('.hr-tp').evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().left)))
+    expect(tpx.length).toBeGreaterThan(1)
+    expect(new Set(tpx).size).toBe(1)
     await expect(si.getByTestId('si-ymon')).toContainText(/今の利回り（[\d.]+%）以上だった月 \d+\/\d+/)
+    // 読み方（期間が重なる・参考の意味）は title だけでなくカードの中に書く（キーボードでも読める）
+    await expect(hold.getByTestId('si-hold-foot')).toContainText('期間が重なる')
+    await expect(hold.getByTestId('si-hold-foot')).toContainText('参考')
     // 上場 12 か月未満: 表を出さない
     await jump(page, '1605')
     await expect(si.locator('.sym')).toContainText('1605')
@@ -231,5 +238,42 @@ test.describe('持った期間ごとの結果と今の利回り以上だった�
     await expect(si.locator('.sym')).toContainText('8002')
     await expect(si.getByTestId('si-ymon')).toHaveCount(0)
     await expect(si.getByTestId('si-hold')).toBeVisible()
+  })
+})
+
+test.describe('持った期間ごとの結果の棒の文字（FR-I12。docs/design-value-band.md §3.3）', () => {
+  test('棒の両端の % は棒の欄からはみ出さず、余白は描く文字（10px の等幅）の幅に合う', async ({ start }) => {
+    const { page } = await start({ layout: freeTab(row(pane('info'), pane('chart'))) })
+    // 騰落率の大きい銘柄（3 桁の % が出やすい）
+    const all = await rpc<{ id: string; market: string }[]>(page, 'instruments.all')
+    const ms = await rpc<{ id: string; ret3y: number | null }[]>(page, 'metrics.get', {
+      ids: all.filter((i) => i.market === 'P' || i.market === 'R').map((i) => i.id),
+    })
+    const big = ms.filter((m) => m.ret3y != null).sort((a, b) => Math.abs(b.ret3y!) - Math.abs(a.ret3y!))[0]!
+    await focusPane(page, page.locator('[data-widget="chart"]'))
+    await jump(page, big.id.slice(3))
+    const hold = info(page).getByTestId('si-hold')
+    await expect(hold.locator('.hr-bar svg').first()).toBeVisible()
+    const m = await hold.evaluate((c) =>
+      [...c.querySelectorAll('.hr-bar')].map((bar) => {
+        const b = bar.getBoundingClientRect()
+        const svg = bar.querySelector('svg')!
+        const ts = [...bar.querySelectorAll('text')]
+        return {
+          pad: Number(svg.getAttribute('data-pad')),
+          widths: ts.map((x) => (x as SVGTextElement).getBBox().width),
+          out: ts.map((x) => {
+            const r = x.getBoundingClientRect()
+            return Math.max(b.left - r.left, r.right - b.right)
+          }),
+        }
+      }),
+    )
+    expect(m.length).toBeGreaterThan(0)
+    // どの文字も欄の中（はみ出さない）
+    for (const x of m) for (const o of x.out) expect(o).toBeLessThanOrEqual(0.5)
+    // 余白は、描いた文字（10px の等幅）のいちばん広い幅 + 8px（字体を取り違えると余白が広すぎて棒が細くなる）
+    const widest = Math.max(...m.flatMap((x) => x.widths))
+    expect(Math.abs(m[0]!.pad - 8 - widest)).toBeLessThan(1.5)
   })
 })

@@ -1,8 +1,8 @@
 // 配当シミュレータの「評価額の幅」のカード（docs/design-value-band.md §2.4。L4）。値はすべて架空
 
 import { basisNotes } from '@renderer/lib/divsim'
-import { ja } from '@renderer/lib/i18n'
-import { dropRead, valChart, valCross, valRead, valYear } from '@renderer/lib/valueBand'
+import { en, ja } from '@renderer/lib/i18n'
+import { dropRead, valChart, valCross, valNote, valRead, valYear } from '@renderer/lib/valueBand'
 import type { SimResult } from '@shared/sim/types'
 import { DEFAULT_SIM } from '@shared/sim/types'
 import { describe, expect, it } from 'vitest'
@@ -85,13 +85,27 @@ describe('FR-SIM13 評価額の幅: 図の座標', () => {
 })
 
 describe('FR-SIM13 下落シナリオの行', () => {
-  it('1 年目の評価額と今との比・元本に戻る年。無配なら戻る年を数えない。無ければ null', () => {
+  const drop = (o: Partial<NonNullable<SimResult['fwd']['drop']>>) => ({
+    year: 2008,
+    ratio: 0.58,
+    v1: 1.8e6,
+    back: 14,
+    src: null,
+    drawn: false,
+    ...o,
+  })
+  it('1 年目の評価額と今との比・元本に戻る年。無ければ null', () => {
     const d = dropRead(fwdOf())!
     expect(d.rel).toBeCloseTo(-0.4)
-    expect(d.back).toBe(14)
-    expect(d.noDiv).toBe(false)
-    expect(dropRead(fwdOf({ y1: 0, drop: { year: 2008, ratio: 0.58, v1: 1.8e6, back: null, src: 'own', drawn: false } }))!.noDiv).toBe(true)
+    expect(d.back).toEqual({ kind: 'year', n: 14 })
     expect(dropRead(fwdOf({ drop: null }))).toBeNull()
+  })
+  it('戻る年の書き分け: 1 年目も元本を下回らない ／ 無配 ／ N 年目 ／ 期間の中では戻らない', () => {
+    expect(dropRead(fwdOf({ drop: drop({ v1: 3.1e6, back: 0 }) }))!.back).toEqual({ kind: 'above' })
+    // 下回らないなら、無配でも「下回らない」
+    expect(dropRead(fwdOf({ y1: 0, drop: drop({ v1: 3.1e6, back: 0 }) }))!.back).toEqual({ kind: 'above' })
+    expect(dropRead(fwdOf({ y1: 0, drop: drop({ back: null }) }))!.back).toEqual({ kind: 'noDiv' })
+    expect(dropRead(fwdOf({ drop: drop({ back: null }) }))!.back).toEqual({ kind: 'never' })
   })
 })
 
@@ -153,5 +167,29 @@ describe('FR-SIM13 文言: 試算を予測・確率と読ませない', () => {
     )
     expect(xs.length).toBeGreaterThan(20)
     for (const [k, v] of xs) expect(`${k}: ${v}`).not.toMatch(/予測|確率|ストレス/)
+  })
+})
+
+describe('FR-SIM13 評価額の幅を描かないときの文（実装のレビュー。判定をコンポーネントに書かない）', () => {
+  it('引ける年が 6 年未満なら年の数、足りていても材料が無ければ株価の記録の文。古い月次系列があれば取り直しの案内', () => {
+    expect(valNote(fwdOf({ value: null, draws: 2 }), 1564)).toEqual({ key: 'sim.val.none', n: 2, stale: 1564 })
+    expect(valNote(fwdOf({ value: null, draws: 8 }), 0)).toEqual({ key: 'sim.val.noData', n: 8, stale: 0 })
+    expect(valNote(fwdOf({ value: null, draws: 0 }), undefined)).toEqual({ key: 'sim.val.none', n: 0, stale: 0 })
+  })
+})
+
+describe('FR-SIM13 FR-I12 FR-I13 英語の文に日本語の括弧・波ダッシュが入らない（実装のレビュー）', () => {
+  it('評価額の幅・下落シナリオ・持った期間ごとの結果・今の利回り以上だった月の英語の文', () => {
+    const xs = Object.entries(en).filter(([k]) => /^(sim\.val|sim\.drop|sim\.n\.value|sim\.n\.drop|si\.hr|si\.ymon)/.test(k))
+    expect(xs.length).toBeGreaterThan(30)
+    for (const [k, v] of xs) expect(`${k}: ${v}`).not.toMatch(/[（）〜]/)
+  })
+  it('範囲・比・累計の文は、日本語と英語のそれぞれの書き方を文言に持つ（画面に「（」「〜」を直に書かない）', () => {
+    for (const k of ['sim.val.rel', 'sim.val.range', 'si.hr.span', 'si.hr.worstTotal', 'si.ymonRange'] as const) {
+      expect(ja[k], k).toBeTruthy()
+      expect(en[k], k).toBeTruthy()
+    }
+    expect(ja['sim.val.rel']).toMatch(/^（.*）$/)
+    expect(en['sim.val.rel']).toMatch(/^\(.*\)$/)
   })
 })

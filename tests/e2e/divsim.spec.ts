@@ -270,6 +270,10 @@ test.describe('保有を出どころに（FR-SIM11）', () => {
     // 保有のこれからのヒーローは「今の保有なら」（「今 ○○ を入れたら」ではない）
     await expect(s.locator('.c-hero h3')).toContainText('今の保有')
     await expect(s.locator('.c-hero')).toContainText('評価額に対する利回り')
+    // 評価額の幅は「保有の評価額の幅」。元本は今の評価額（FR-SIM13）
+    await expect(s.getByTestId('sim-val').locator('h3')).toContainText('保有の評価額の幅')
+    await expect(s.getByTestId('sim-val-head')).toContainText('今の評価額比')
+    await expect(s.getByTestId('sim-val').locator('h3')).toContainText('今の評価額')
     // 帯の保有の語を押すと出どころの一覧
     await s.locator('.cfg .sent button.tok', { hasText: '銘柄' }).click()
     await expect(page.locator('.dialog')).toContainText('出どころを選ぶ')
@@ -480,11 +484,9 @@ test.describe('評価額の幅と下落シナリオ（FR-SIM13。docs/design-val
     await expect(s.getByTestId('sim-drop')).toContainText('下落シナリオ（')
     await expect(s.getByTestId('sim-drop')).toContainText('1 年目')
     const head = s.getByTestId('sim-val-head')
-    if ((await s.getByTestId('sim-val-none').count()) > 0) {
-      // 引ける年が足りない（スタブの月次系列の範囲による）: 幅の代わりに理由を出す
-      await expect(s.getByTestId('sim-val-none')).toContainText('評価額の幅は出さない')
-      return
-    }
+    // スタブは引ける年が 6 年以上あるので、幅を描く（描かないときの文は L4 の valueBand の前提の文と同じ作りで確かめる）
+    await expect(s.getByTestId('sim-val-none')).toHaveCount(0)
+    await expect(s.getByTestId('sim-val-chart')).toBeVisible()
     // 既定は 5 年後。下側と元本比を先に、うち受け取った配当（真ん中）
     await expect(head).toContainText('5 年後')
     await expect(head).toContainText('元本比')
@@ -502,16 +504,41 @@ test.describe('評価額の幅と下落シナリオ（FR-SIM13。docs/design-val
     await keys(page, 'ArrowRight')
     await expect(head).toContainText('10 年後')
     // 年ごとの見込み（20 年）で End: 評価額の幅は 10 年目に留め、打ち切りの札
+    await expect(head.locator('.vcap')).toBeHidden()
+    const h0 = (await head.boundingBox())!.height
     await keys(page, 'Shift+Tab', 'End')
     await expect(s.locator('[data-card="fy"]')).toHaveClass(/sel/)
     await expect(s.getByTestId('sim-fy-read')).toContainText('20 年目')
     await expect(head).toContainText('10 年後')
-    await expect(head).toContainText('10 年目で打ち切り')
+    await expect(head.locator('.vcap')).toBeVisible()
+    await expect(head.locator('.vcap')).toHaveText('10 年目で打ち切り')
+    // 札は場所を取ったまま見えなくしているので、出ても見出しの高さ（図の位置）は変わらない
+    expect((await head.boundingBox())!.height).toBeCloseTo(h0, 0)
     await expect(s.getByTestId('sim-val-read')).toHaveCount(0)
     // 前提: 引き直しの説明・売るときの税・下落シナリオの年
     await keys(page, 'n')
     await expect(s.getByTestId('sim-basis')).toContainText('値上がりも値下がりも見込まない')
     await expect(s.getByTestId('sim-basis')).toContainText('売るときの税')
     await expect(s.getByTestId('sim-basis')).toContainText('下落シナリオは')
+  })
+})
+
+test.describe('評価額の幅のカードの並び（FR-SIM13。docs/design-value-band.md §2.4）', () => {
+  test('群の広い並び: 3 段目は左に減配への感応度、右（見込みの図と同じ列）に評価額の幅。前提はその下の全幅', async ({ start }) => {
+    const { page } = await start()
+    const s = await openSim(page)
+    await keys(page, 'PageDown')
+    await expect(s.getByTestId('sim-val-chart')).toBeVisible()
+    await keys(page, 'Control+Shift+Enter')
+    await motionDone(page)
+    const box = async (k: string) => (await s.locator(`[data-card="${k}"]`).boundingBox())!
+    const [hero, fy, sens, val, basis] = [await box('hero'), await box('fy'), await box('sens'), await box('val'), await box('basis')]
+    expect(Math.abs(val.x - fy.x)).toBeLessThan(2)
+    expect(Math.abs(val.x + val.width - (fy.x + fy.width))).toBeLessThan(2)
+    expect(val.y).toBeGreaterThan(fy.y + fy.height - 2)
+    expect(Math.abs(sens.x - hero.x)).toBeLessThan(2)
+    expect(Math.abs(sens.y - val.y)).toBeLessThan(2)
+    expect(basis.y).toBeGreaterThan(val.y + val.height - 2)
+    expect(Math.abs(basis.x - hero.x)).toBeLessThan(2)
   })
 })

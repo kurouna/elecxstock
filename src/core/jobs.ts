@@ -275,7 +275,9 @@ export class JobRunner {
         }
         const item = items[j.pos]!
         try {
-          const extra = await this.runItem(j.kind, item, this.abort.signal)
+          // このジョブにもう積んである項目は重ねない（分割で頼む月次系列は、銘柄を指定した取り直しにもう入っている。FR-D10）
+          const ahead = new Set(items.slice(j.pos + 1))
+          const extra = (await this.runItem(j.kind, item, this.abort.signal))?.filter((it) => !ahead.has(it))
           if (extra?.length) {
             // ウォッチリスト・保有の銘柄の取り直しは、この項目のすぐあとに（次の気配のバッチより先。FR-F8）。ほかは最後に
             const first = this.h.listed()
@@ -474,9 +476,14 @@ export class JobRunner {
       // 古い月次系列も 1 日 MONTHLY_PER_DAY 銘柄まで古い順に取り直す（FR-D10）
       const months = big
         ? []
-        : [...this.h.repo.missingMonthly(), ...this.h.repo.staleMonthly(this.h.div10Since?.() ?? '').slice(0, MONTHLY_PER_DAY)].map(
-            (id) => `M:${id}`,
-          )
+        : [
+            ...this.h.repo.missingMonthly(),
+            // 設定のボタンなどで取り直しを待っている銘柄は重ねない（実装のレビュー）
+            ...this.h.repo
+              .staleMonthly(this.h.div10Since?.() ?? '')
+              .filter((id) => !this.isPending('monthly', `M:${id}`) && !this.isPending('refetch', `M:${id}`))
+              .slice(0, MONTHLY_PER_DAY),
+          ].map((id) => `M:${id}`)
       return [...q, 'X', ...months]
     }
     // 初回: 気配 → 日足（全期間）→ 指標 → 月次系列（低い優先度、FR-D7）

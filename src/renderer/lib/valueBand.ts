@@ -1,5 +1,6 @@
 // 配当シミュレータの「評価額の幅」のカード（docs/design-value-band.md §2.4）: 図の座標・見出しの数字・ツールチップ・下落シナリオの行。
 // 純粋関数（DivSim.svelte は描くだけ）
+import { VALUE_MIN_DRAWS } from '@shared/sim/forecast'
 import type { SimFwd } from '@shared/sim/types'
 import { niceTicks } from './folio'
 
@@ -74,18 +75,29 @@ export function valRead(fwd: Pick<SimFwd, 'value' | 'amount' | 'years'>, i: numb
   }
 }
 
-/** 下落シナリオの行（§2.3）: 1 年目の評価額と今との比・元本に戻る年・無配か */
+/** 下落シナリオの元本に戻る年の書き分け: 1 年目も元本を下回らない ／ 無配 ／ N 年目 ／ 試算の期間の中では戻らない */
+export type DropBack = { kind: 'above' } | { kind: 'noDiv' } | { kind: 'year'; n: number } | { kind: 'never' }
+/** 下落シナリオの行（§2.3）: 1 年目の評価額と今との比・元本に戻る年 */
 export function dropRead(fwd: Pick<SimFwd, 'drop' | 'value0' | 'y1'>) {
   const d = fwd.drop
   if (!d) return null
+  const back: DropBack =
+    d.back === 0 ? { kind: 'above' } : !(fwd.y1 > 0) ? { kind: 'noDiv' } : d.back != null ? { kind: 'year', n: d.back } : { kind: 'never' }
   return {
     year: d.year,
     v1: d.v1,
     rel: fwd.value0 > 0 ? d.v1 / fwd.value0 - 1 : null,
-    back: d.back,
-    noDiv: !(fwd.y1 > 0),
+    back,
     src: d.src,
   }
+}
+
+/** 評価額の幅を描かないときの文（引ける年が足りない ／ 株価の記録が足りない）と、取り直しの案内に出す古い月次系列の数 */
+export function valNote(
+  fwd: Pick<SimFwd, 'draws'>,
+  stale: number | null | undefined,
+): { key: 'sim.val.none' | 'sim.val.noData'; n: number; stale: number } {
+  return { key: fwd.draws < VALUE_MIN_DRAWS ? 'sim.val.none' : 'sim.val.noData', n: fwd.draws, stale: stale ?? 0 }
 }
 
 /** 評価額の幅のカードで ← → Home End を押したときの十字線（10 年目で止める。最初の ← → は 1 年目から。年ごとの見込みと同じ） */

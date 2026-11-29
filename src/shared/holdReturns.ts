@@ -27,7 +27,7 @@ export interface HoldRow {
   p90: number
   /** いちばん悪かった月: 年率と累計、始まりと終わりの月、同じ月に買った TOPIX 連動 ETF の累計（無ければ null） */
   worst: { ann: number; total: number; start: string; end: string; topix: number | null }
-  /** 同じ始まりの月の TOPIX 連動 ETF の年率の 50% 点 */
+  /** 同じ始まりの月の TOPIX 連動 ETF の年率の 50% 点（TOPIX がその行の始まりの月をすべて覆うときだけ。足りなければ null） */
   topix50: number | null
 }
 export interface HoldReturns {
@@ -121,7 +121,8 @@ export function holdReturns(tr: Map<string, number>, topix: Map<string, number> 
       p50: quantile(s, 0.5),
       p90: quantile(s, 0.9),
       worst,
-      topix50: ts.length ? quantile(ts, 0.5) : null,
+      // 一部の月だけの真ん中は「同じ始まりの月」にならない（実装のレビュー）
+      topix50: ts.length && ts.length === anns.length ? quantile(ts, 0.5) : null,
     })
   }
   return rows.length ? { from: first, to: lastM, rows } : null

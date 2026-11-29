@@ -54,6 +54,9 @@ describe('取り直し（FR-S7, S11, FR-D3）', () => {
     expect(m.close.length).toBeGreaterThan(12)
     const jobs = await call('jobs.list', {})
     expect(jobs.some((j) => j.kind === 'refetch' && j.status === 'done')).toBe(true)
+    // 分割で頼む月次系列（M:）は、取り直しにもう入っている（FR-D10）ので重ねない（同じ銘柄の月次系列を 2 回取らない）
+    const last = core.svc.repo.db.get<{ items: string }>("SELECT items FROM jobs WHERE kind = 'refetch' ORDER BY id DESC LIMIT 1")!
+    expect((JSON.parse(last.items) as string[]).filter((x) => x === 'M:JP:8058')).toHaveLength(1)
     mode = 'ok'
   })
 })
