@@ -1,7 +1,7 @@
 // 配当シミュレータ（docs/design-simulator.md）の設定と結果の型。Core（sim.run）と画面が共有する。
 import { DIVIDEND_TAX } from '../folio'
 import type { InstrumentId, JstDate } from '../types'
-import type { Band } from './forecast'
+import type { Band, RatioSrc, ValueBand } from './forecast'
 import type { Luck } from './peers'
 
 /** 税: 税引前 ／ 20.315% ／ 非課税（計算は税引前と同じで、名前と前提の文だけ違う。§5.1） */
@@ -180,6 +180,27 @@ export interface SimFwd {
   months: number[]
   /** 帯（10・50・90%。年ごとと累計。引ける年が無ければ null） */
   band: Band | null
+  /** 引ける年の数（評価額の幅が null でも「{n} 年しかない」を出す。docs/design-value-band.md §2.6） */
+  draws: number
+  /** 今の評価額（株数 × 今日の終値の合計） */
+  value0: number
+  /** 評価額の幅（引ける年が 6 年未満・株価の材料が無ければ null） */
+  value: ValueBand | null
+  /** 下落シナリオ（TOPIX 連動 ETF の最悪の年を 1 年目に当てる。ETF の価格・株価の材料が無ければ null。src は 1 銘柄のときだけ） */
+  drop: SimDrop | null
+  /** 株価の前年比を業種・市場の中央値で埋めた銘柄の数と、1 銘柄のときの埋めた年の数 */
+  filled: { stocks: number; years: number }
+}
+
+/** 下落シナリオ（docs/design-value-band.md §2.3）。v1 は 1 年目の評価額、back は配当の累計で元本に戻る年（届かない・無配なら null） */
+export interface SimDrop {
+  year: number
+  ratio: number
+  v1: number
+  back: number | null
+  src: RatioSrc | null
+  /** その年が評価額の幅の引く年に入っている（入っていなければ「その年のような年は幅に入っていない」と書く） */
+  drawn: boolean
 }
 
 export interface SimResult {

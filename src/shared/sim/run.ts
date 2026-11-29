@@ -7,6 +7,7 @@ import {
   baseDate,
   cutCount,
   dailyStart,
+  decCloses,
   type HoldOut,
   hold,
   lastPx,
@@ -21,20 +22,25 @@ import {
 } from './backtest'
 import {
   annualOf,
-  bandOf,
+  backYear,
+  bandsOf,
+  dropYear,
   growthFactor,
   lastYearEvents,
   linearFit,
   median,
   monthShares,
   ownGrowth,
+  type PriceItem,
   paybackYears,
   pickStressYear,
   poolGrowth,
+  priceRatios,
   type StressItem,
   shrinkGrowth,
   stressRatios,
   trendSeries,
+  yearRatio,
 } from './forecast'
 import { groupKey, luckOf, type PeerCand, peerPath, pickPeers, rankIn } from './peers'
 import { netRate, type SimExcludeReason, type SimFwd, type SimPast, type SimResult, type SimSector, type SimSettings } from './types'
@@ -71,6 +77,11 @@ export interface SimInput {
   rescreen?: { stocks: SimStock[]; ignored: string[] }
   /** 保有（銘柄 → 株数と税引後の割合。口座をまたいでまとめたもの）。あればこれからは実際の株数で計算する（設計 §23） */
   held?: Map<InstrumentId, { qty: number; net: number }>
+  /**
+   * 株価の前年比を業種・市場の中央値で埋めるための母集団（全銘柄の 12 月の終値）。無ければ評価額の幅と下落シナリオは出さない
+   * （docs/design-value-band.md §2.2。選んだ銘柄の前年比は自分の価格から取る）
+   */
+  pricePool?: PriceItem[]
 }
 
 const isReit = (s: { kind: string; market: string }) => s.kind === 'reit' || s.market === 'R'
@@ -449,6 +460,38 @@ function fwdOf(inp: SimInput, net: number): SimFwd {
   const y1 = years[0]?.value ?? 0
   const stressY1 = years[0]?.stress ?? 0
   const diff = ratioOrNull(stressY1, y1)
+  // 評価額の幅と下落シナリオ（docs/design-value-band.md §2.2・§2.3）。銘柄ごとの今の評価額と、自分の 12 月の終値
+  const pv = rows.map((r) => r.shares * r.price)
+  const value0 = pv.reduce((a, b) => a + b, 0)
+  const pool = inp.pricePool
+  const ptargets = xs.map(({ s }) => ({ id: s.id, s17: groupKey(s, 's17'), dec: decCloses(s.px) }))
+  const bs = bandsOf(
+    parts.map((p) => ({ id: p.id, s17: p.s17, line: years.map((_, t) => p.at(t + 1)) })),
+    inp.stressPool,
+    thisYear,
+    `${xs.map((x) => x.s.id).join(',')}|${st.method}|${st.horizon}|${st.amount}|${st.tax}`,
+    pool && xs.length ? { pv, amount, ratio: (y) => priceRatios(pool, y, ptargets).map((x) => x.r) } : undefined,
+  )
+  // 引いた年のうち、自分の前年比が無く中央値で埋めた年の数（銘柄ごと）
+  const fills = pool ? ptargets.map((t) => bs.years.filter((y) => yearRatio(t.dec, y) == null).length) : []
+  const dy = pool && inp.etf && xs.length ? dropYear(decCloses(inp.etf.px), thisYear) : null
+  let drop: SimFwd['drop'] = null
+  if (dy && pool) {
+    const rs = priceRatios(pool, dy.year, ptargets)
+    const v1 = rs.reduce((a, x, i) => a + pv[i]! * x.r, 0)
+    drop = {
+      year: dy.year,
+      ratio: dy.ratio,
+      v1,
+      back: backYear(
+        v1,
+        years.map((y) => y.cum),
+        amount,
+      ),
+      src: xs.length === 1 ? rs[0]!.src : null,
+      drawn: bs.years.includes(dy.year),
+    }
+  }
   return {
     amount,
     held: !!held,
@@ -462,11 +505,11 @@ function fwdOf(inp: SimInput, net: number): SimFwd {
     stressDiff: diff == null ? null : diff - 1,
     years,
     months,
-    band: bandOf(
-      parts.map((p) => ({ id: p.id, s17: p.s17, line: years.map((_, t) => p.at(t + 1)) })),
-      inp.stressPool,
-      thisYear,
-      `${xs.map((x) => x.s.id).join(',')}|${st.method}|${st.horizon}|${st.amount}|${st.tax}`,
-    ),
+    band: bs.band,
+    draws: bs.years.length,
+    value0,
+    value: bs.value,
+    drop,
+    filled: { stocks: fills.filter((n) => n > 0).length, years: xs.length === 1 ? (fills[0] ?? 0) : 0 },
   }
 }

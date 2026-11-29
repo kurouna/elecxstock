@@ -75,6 +75,13 @@ export function buildPx(monthly: { d: JstDate; c: number }[], daily: { d: JstDat
   }
 }
 
+/** 年ごとの 12 月の終値（月次の点は月の初めの日付で月末の終値、日足は 12 月の最後の日足）。評価額の幅の前年比（docs/design-value-band.md §2.2） */
+export function decCloses(px: Px): Map<number, number> {
+  const m = new Map<number, number>()
+  for (let i = 0; i < px.d.length; i++) if (px.d[i]!.slice(5, 7) === '12' && px.c[i]! > 0) m.set(Number(px.d[i]!.slice(0, 4)), px.c[i]!)
+  return m
+}
+
 /** d 以前の最後の点の位置（lo〜hi の中。無ければ lo − 1） */
 function lastAtOrBefore(xs: JstDate[], d: JstDate, lo: number, hi: number): number {
   let a = lo

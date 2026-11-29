@@ -1,6 +1,7 @@
 // 利回りの変化の内訳（docs/design-yield-breakdown.md §3。FR-I11）。純粋な関数: Core が材料（日足・月次系列・配当）を読んで呼び、
 // 画面は結果から棒・一言・平面を描く。月末の終値と直近 12 か月の配当の月ごとの点、期間の始まり、内訳（ln の和）、一言の種類
 import { addDays, addYears, isTradingDay } from './calendar'
+import { dropGlitches } from './sim/backtest'
 import type { JstDate, YieldPoint } from './types'
 
 export type { YieldPoint }
@@ -13,12 +14,13 @@ export interface MonthClose {
   c: number
 }
 
-const shiftMonth = (ym: string, n: number): string => {
+/** 月（YYYY-MM）を n か月ずらす */
+export const shiftMonth = (ym: string, n: number): string => {
   const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`
 }
 /** 2 つの月（YYYY-MM）の間の月数 */
-const monthsBetween = (a: string, b: string): number =>
+export const monthsBetween = (a: string, b: string): number =>
   (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7))
 const monthEnd = (ym: string): JstDate => {
   let d = addDays(`${shiftMonth(ym, 1)}-01`, -1)
@@ -189,3 +191,25 @@ export function breakdownFor(path: readonly YieldPoint[] | null | undefined, yea
 }
 /** 変化の無い内訳（無配の欄で、棒の場所を取ったまま見えなくするため） */
 export const ZERO_BREAKDOWN: YieldBreakdown = { y0: 0, y1: 0, lD: 0, lP: 0, lY: 0, dD: 0, dP: 0, dY: 0, pt: 0 }
+
+/**
+ * 今の利回り以上だった月（docs/design-value-band.md §3.5。FR-I13）: 終わった月（最後の「今」の点を除く）のうち、
+ * 12 か月の配当 ÷ 月末の終値が今の実績利回り（%）以上の月の数。両方を表示の桁（小数 2 桁）に丸めて比べる。
+ * 配当を始めた・再開した銘柄は spanStart の始まりから。価格の誤りの月は数えない。今が無配・始まりが無い・月が 12 に満たなければ null
+ */
+export function monthsAtOrAbove(
+  path: readonly YieldPoint[] | null | undefined,
+  cur: number | null | undefined,
+): { k: number; n: number; from: string; to: string } | null {
+  if (!path || cur == null || !(cur > 0)) return null
+  const s = spanStart(path, 'max')
+  if (!s) return null
+  const pts = dropGlitches(
+    path.slice(s.i0, -1).map((p) => ({ ...p, c: p.price })),
+    1,
+  ).pts.filter((p) => p.price > 0)
+  if (pts.length < 12) return null
+  const r2 = (x: number) => Math.round(x * 100) / 100
+  const c = r2(cur)
+  return { k: pts.filter((p) => r2((p.div12 / p.price) * 100) >= c).length, n: pts.length, from: pts[0]!.m, to: pts.at(-1)!.m }
+}

@@ -16,6 +16,8 @@ import {
 import type { CoreError, Events, Method, Params, Results } from '@shared/api'
 import { FIELD_BY_ID } from '@shared/fields'
 import { mergePoints, netRate } from '@shared/folio'
+import { type HoldReturns, holdReturns, totalReturnIndex } from '@shared/holdReturns'
+import { TOPIX_ETF } from '@shared/markets'
 import type { SimSettings } from '@shared/sim/types'
 import type {
   Adjustment,
@@ -32,7 +34,7 @@ import type {
   MetricsRow,
   Timeframe,
 } from '@shared/types'
-import { monthCloses, type YieldPoint, yieldPath } from '@shared/yieldPath'
+import { type MonthClose, monthCloses, type YieldPoint, yieldPath } from '@shared/yieldPath'
 import { AlertBook, decide, decideScreen, evaluateAlert, type ScreenEval } from './alerts'
 import { jstNow, lastClosedSession, retentionStart } from './calendar'
 import { Db } from './db'
@@ -116,12 +118,20 @@ export class CoreService {
   /** 配当シミュレータの材料のキャッシュ（取得の完了で捨てる） */
   readonly sim: SimData
   /**
-   * 利回りの変化の内訳の月ごとの点（FR-I11。docs/design-yield-breakdown.md §3.1）: 月末の終値（日足と月次系列）と直近 12 か月の配当。
-   * 正の配当が無ければ読まずに null。月次系列が無ければ、この起動で銘柄ごとに 1 回だけ取得を頼む（↑↓ でめくっても重ねない）
+   * 月末の終値から作る銘柄情報の値: 利回りの変化の内訳の月ごとの点（FR-I11。docs/design-yield-breakdown.md §3.1）と、
+   * 持った期間ごとの結果（FR-I12。docs/design-value-band.md §3）。月末の終値（日足と月次系列）は 1 回だけ読む。
+   * 内訳は正の配当が無ければ null、持った期間は指数には出さない（無配の銘柄には値段だけで出す）。
+   * 月次系列が無ければ、この起動で銘柄ごとに 1 回だけ取得を頼む（↑↓ でめくっても重ねない）
    */
-  private yieldPathOf(id: InstrumentId, divs: readonly Dividend[]): YieldPoint[] | null {
+  private monthlyFacts(
+    id: InstrumentId,
+    divs: readonly Dividend[],
+    kind: string | undefined,
+  ): { yieldPath: YieldPoint[] | null; holdReturns: HoldReturns | null } {
     const r = this.repo
-    if (!divs.some((d) => d.amount > 0)) return null
+    const hasDiv = divs.some((d) => d.amount > 0)
+    const hold = kind != null && kind !== 'index'
+    if (!hasDiv && !hold) return { yieldPath: null, holdReturns: null }
     const today = jstNow().date
     const lastMonthly = r.fetchState(id).lastMonthly
     // 月次系列が無ければ、この起動で 1 回だけ取りに行く（取得の対象の銘柄だけ。月足のチャートが頼んだ取得と重ねない）
@@ -135,9 +145,31 @@ export class CoreService {
     const monthly = r.monthly(id)
     // 最初の足の実際の日（月次系列の月の日付は月の初め）
     const firstBar = [monthly[0]?.d, daily[0]?.d].filter((d): d is string => !!d).sort()[0]
-    return yieldPath(monthCloses(daily, monthly), divs, divFrom, firstBar)
+    const closes = monthCloses(daily, monthly)
+    return {
+      yieldPath: hasDiv ? yieldPath(closes, divs, divFrom, firstBar) : null,
+      holdReturns: hold ? holdReturns(totalReturnIndex(closes, divs, divFrom, today), this.topixTotalReturn(today)) : null,
+    }
   }
   private ydAsked = new Set<InstrumentId>()
+  /** TOPIX 連動 ETF の配当込みの月ごとの値（持った期間ごとの結果の比べる相手）。月が変わる・取得が終わると作り直す */
+  private topixMemo: { month: string; v: Map<string, number> | null } | null = null
+  private topixTotalReturn(today: JstDate): Map<string, number> | null {
+    const month = today.slice(0, 7)
+    if (this.topixMemo?.month === month) return this.topixMemo.v
+    const r = this.repo
+    const id = TOPIX_ETF
+    const closes: MonthClose[] = monthCloses(r.daily(id), r.monthly(id))
+    const divFrom = divCoverFrom(
+      r.fetchState(id).lastMonthly,
+      today,
+      retentionStart(today, this.user.load('settings').retentionYears),
+      this.div10Since,
+    )
+    const v = closes.length ? totalReturnIndex(closes, r.dividends(id), divFrom, today) : null
+    this.topixMemo = { month, v: v?.size ? v : null }
+    return this.topixMemo.v
+  }
   /** 10 年分の配当を入れる前の版で月次系列を取った銘柄の取り直しを、この起動で 1 回だけ頼む（銘柄情報の配当・配当シミュレータ） */
   private askDiv10(id: InstrumentId): void {
     if (this.divAsked.has(id)) return
@@ -194,6 +226,7 @@ export class CoreService {
       emitData: (ids) => {
         this.metricsCache = null
         this.sim.clear()
+        this.topixMemo = null
         emit('data.updated', { ids, metrics: true })
       },
       emitProvider: (s) => emit('provider.state', s),
@@ -550,7 +583,7 @@ export class CoreService {
           sector: ins && ins.kind !== 'etf' && sectorOf(ins) ? this.sectorMedian(sectorOf(ins)) : null,
           earnings: earningsOf(r.quote(id), jstNow().date),
           split: r.splits(id).at(-1) ?? null,
-          yieldPath: this.yieldPathOf(id, divs),
+          ...this.monthlyFacts(id, divs, ins?.kind),
         } as Results[M]
       }
       case 'metrics.get': {

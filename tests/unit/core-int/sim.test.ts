@@ -287,3 +287,40 @@ describe('FR-SIM4 FR-SIM8 ストレスの母集団も 10 年分の配当を入�
     for (const k of keep) db.run('UPDATE fetch_state SET last_monthly = ? WHERE id = ?', k.m, k.id)
   })
 })
+
+describe('FR-SIM13 評価額の幅と下落シナリオ（スタブ。docs/design-value-band.md §2）', () => {
+  it('群: 評価額の幅（10 年まで）・下落シナリオ・今の評価額・引ける年を返す', async () => {
+    const r = await call('sim.run', { ids: IDS, settings: S })
+    const f = r.fwd
+    expect(f.draws).toBeGreaterThan(0)
+    expect(f.value0).toBeGreaterThan(0)
+    if (f.draws >= 6) {
+      expect(f.value?.shown).toBe(Math.min(S.horizon, 10))
+      for (let t = 0; t < f.value!.shown; t++) expect(f.value!.p10[t]!).toBeLessThanOrEqual(f.value!.p90[t]!)
+    } else expect(f.value).toBeNull()
+    expect(f.drop).not.toBeNull()
+    expect(f.drop!.year).toBeLessThan(Number(r.asOf.slice(0, 4)))
+    expect(f.drop!.src).toBeNull()
+  })
+  it('1 銘柄: 下落シナリオの出どころが付く。8002（無配）は元本に戻る年を数えない', async () => {
+    const one = await call('sim.run', { ids: ['JP:8058'], settings: S })
+    expect(['own', 's17', 'market']).toContain(one.fwd.drop!.src)
+    const nd = await call('sim.run', { ids: ['JP:8002'], settings: S })
+    expect(nd.fwd.y1).toBe(0)
+    expect(nd.fwd.drop!.back).toBeNull()
+  })
+  it('全銘柄の 12 月の終値（母集団）は 1 回だけ読む。2 回目は速い', async () => {
+    const { SimData } = await import('@core/sim')
+    const sd = new SimData(core.svc.repo, () => 3) as unknown as { pricePool: () => { id: string; dec: Map<number, number> }[] }
+    const t0 = performance.now()
+    const p = sd.pricePool()
+    const first = performance.now() - t0
+    const t1 = performance.now()
+    expect(sd.pricePool()).toBe(p)
+    expect(performance.now() - t1).toBeLessThan(5)
+    expect(p.length).toBeGreaterThan(10)
+    // 月次系列の 12 月（2000 年代から）を持つ
+    expect(p.some((x) => x.dec.has(2008))).toBe(true)
+    console.log(`pricePool: ${p.length} 銘柄 ${first.toFixed(0)}ms`)
+  })
+})

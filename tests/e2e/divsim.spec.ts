@@ -441,7 +441,7 @@ test.describe('フリーの窓に置く（FR-SIM8）', () => {
 })
 
 test.describe('ペインの中の並び（FR-SIM4・利用者の指摘）', () => {
-  test('左右の列に分ける: 左はヒーローの下に月ごとの配当、右は見込みの図の下に前提。前提は中身の高さだけで、図が残りの高さを使う', async ({
+  test('左右の列に分ける: 左はヒーローの下に月ごとの配当、右は見込みの図。その下に評価額の幅と前提を全幅で（FR-SIM13 の並び）', async ({
     start,
   }) => {
     const { page } = await start()
@@ -451,17 +451,67 @@ test.describe('ペインの中の並び（FR-SIM4・利用者の指摘）', () =
     await keys(page, 'Control+Shift+Enter')
     await motionDone(page)
     const box = async (k: string) => (await s.locator(`[data-card="${k}"]`).boundingBox())!
-    const [hero, cal, fy, basis] = [await box('hero'), await box('cal'), await box('fy'), await box('basis')]
-    // 左の列: ヒーローの下に月ごとの配当（同じ左端）。右の列: 図の下に前提（同じ左端）
+    const [hero, cal, fy, val, basis] = [await box('hero'), await box('cal'), await box('fy'), await box('val'), await box('basis')]
+    // 左の列: ヒーローの下に月ごとの配当（同じ左端）。右の列: 見込みの図（1・2 段目）
     expect(Math.abs(cal.x - hero.x)).toBeLessThan(2)
     expect(cal.y).toBeGreaterThan(hero.y + hero.height - 2)
-    expect(Math.abs(basis.x - fy.x)).toBeLessThan(2)
-    expect(basis.y).toBeGreaterThan(fy.y + fy.height - 2)
     expect(fy.x).toBeGreaterThan(hero.x + hero.width - 2)
-    // 図は本文の高さの 6 割以上。左右の列の下端はそろい、本文の下に大きな空きを残さない
-    const body = (await s.locator('[data-runs]').boundingBox())!
-    expect(fy.height).toBeGreaterThan(body.height * 0.6)
-    expect(Math.abs(cal.y + cal.height - (basis.y + basis.height))).toBeLessThan(2)
-    expect(body.y + body.height - (basis.y + basis.height)).toBeLessThan(40)
+    // 月ごとの配当は 2 段目で止め（間延びさせない）、その下に評価額の幅と前提を全幅で（docs/design-value-band.md §2.4）
+    expect(Math.abs(cal.y + cal.height - (fy.y + fy.height))).toBeLessThan(2)
+    expect(val.y).toBeGreaterThan(fy.y + fy.height - 2)
+    expect(Math.abs(val.x - hero.x)).toBeLessThan(2)
+    expect(Math.abs(val.x + val.width - (fy.x + fy.width))).toBeLessThan(2)
+    expect(basis.y).toBeGreaterThan(val.y + val.height - 2)
+  })
+})
+
+test.describe('評価額の幅と下落シナリオ（FR-SIM13。docs/design-value-band.md §2）', () => {
+  test('これからに評価額の幅のカード。Tab で選び ← → End で年を動かすと見出しが変わる。年ごとの見込みと十字線を共有し、11 年目より後は 10 年目で打ち切り', async ({
+    start,
+  }) => {
+    const { page } = await start()
+    const s = await openSim(page)
+    await keys(page, 'PageDown')
+    await expect(s.getByTestId('sim-fwd')).toBeVisible()
+    const val = s.getByTestId('sim-val')
+    await expect(val).toBeVisible()
+    await expect(val.locator('h3')).toContainText('評価額の幅')
+    // 下落シナリオは幅の有無によらず出す
+    await expect(s.getByTestId('sim-drop')).toContainText('下落シナリオ（')
+    await expect(s.getByTestId('sim-drop')).toContainText('1 年目')
+    const head = s.getByTestId('sim-val-head')
+    if ((await s.getByTestId('sim-val-none').count()) > 0) {
+      // 引ける年が足りない（スタブの月次系列の範囲による）: 幅の代わりに理由を出す
+      await expect(s.getByTestId('sim-val-none')).toContainText('評価額の幅は出さない')
+      return
+    }
+    // 既定は 5 年後。下側と元本比を先に、うち受け取った配当（真ん中）
+    await expect(head).toContainText('5 年後')
+    await expect(head).toContainText('元本比')
+    await expect(head).toContainText('うち受け取った配当（真ん中）')
+    await expect(val.locator('h3')).toContainText('帯（1,000 通りの 8 割）')
+    // Tab で 3 枚目（ヒーロー → 見込み → 評価額の幅）
+    await keys(page, 'Tab', 'Tab', 'Tab')
+    await expect(s.locator('[data-card="val"]')).toHaveClass(/sel/)
+    await keys(page, 'ArrowRight')
+    await expect(head).toContainText('1 年後')
+    await expect(s.getByTestId('sim-val-read')).toContainText('1,000 通りのうち')
+    // End は 10 年目で止まる
+    await keys(page, 'End')
+    await expect(head).toContainText('10 年後')
+    await keys(page, 'ArrowRight')
+    await expect(head).toContainText('10 年後')
+    // 年ごとの見込み（20 年）で End: 評価額の幅は 10 年目に留め、打ち切りの札
+    await keys(page, 'Shift+Tab', 'End')
+    await expect(s.locator('[data-card="fy"]')).toHaveClass(/sel/)
+    await expect(s.getByTestId('sim-fy-read')).toContainText('20 年目')
+    await expect(head).toContainText('10 年後')
+    await expect(head).toContainText('10 年目で打ち切り')
+    await expect(s.getByTestId('sim-val-read')).toHaveCount(0)
+    // 前提: 引き直しの説明・売るときの税・下落シナリオの年
+    await keys(page, 'n')
+    await expect(s.getByTestId('sim-basis')).toContainText('値上がりも値下がりも見込まない')
+    await expect(s.getByTestId('sim-basis')).toContainText('売るときの税')
+    await expect(s.getByTestId('sim-basis')).toContainText('下落シナリオは')
   })
 })

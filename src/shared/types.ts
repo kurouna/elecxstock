@@ -1,4 +1,5 @@
 // renderer・preload・main・core が共有する型（NFR-A3）。ここには実行コードを置かない。
+import type { HoldReturns } from './holdReturns'
 
 /** 日本時間の日付 'YYYY-MM-DD'（FR-T1） */
 export type JstDate = string
@@ -173,6 +174,8 @@ export interface InfoExtra {
   split: Split | null
   /** 利回りの変化の内訳の月ごとの点（FR-I11。docs/design-yield-breakdown.md §3.1）。正の配当が 1 回も無ければ null */
   yieldPath: YieldPoint[] | null
+  /** 持った期間ごとの結果（FR-I12。docs/design-value-band.md §3）。指数・範囲が足りなければ null */
+  holdReturns: HoldReturns | null
 }
 
 // ---------------------------------------------------------------- screening（§5.2, §5.3）

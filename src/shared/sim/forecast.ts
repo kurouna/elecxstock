@@ -231,6 +231,18 @@ export interface Band {
   /** 引いた暦年の数 */
   years: number
 }
+/** 帯を引ける暦年（両方の年に記録のある銘柄が全体の 50% 以上の年。記録の始まりの年の 2 年後から今年の前まで） */
+export function bandYears(pool: StressItem[], thisYear: number): number[] {
+  if (!pool.length) return []
+  const first = Math.min(...pool.map((i) => i.from))
+  const years: number[] = []
+  for (let y = first + 2; y < thisYear; y++) {
+    const n = pool.filter((i) => covered(i, y, thisYear)).length
+    if (n >= pool.length * 0.5) years.push(y)
+  }
+  return years
+}
+
 /**
  * 帯（§5.2）: 試算の年ごとに過去の暦年を 1 つ引き、その年の各銘柄の前年比（無ければ 17 業種の中央値 → 市場全体の中央値）を
  * 全銘柄に同時に当てる（一斉の減配を残す）。前年比の対数の全期間・全銘柄の平均を引いて伸びを除き、50% 点を選んだ方式の線（line）に
@@ -242,15 +254,50 @@ export function bandOf(
   thisYear: number,
   seed: string,
 ): Band | null {
+  return bandsOf(parts, pool, thisYear, seed).band
+}
+
+/** 評価額の幅（docs/design-value-band.md §2.2）。年ごと（長さ shown）の評価額 + 受け取った配当の 10・50・90% 点と、元本を下回った通りの数 */
+export interface ValueBand {
+  p10: number[]
+  p50: number[]
+  p90: number[]
+  below: number[]
+  /** 引いた暦年の数 */
+  years: number
+  /** 描いた年数（min(試算の期間, 10)） */
+  shown: number
+}
+/** 評価額の幅の材料: 銘柄ごとの今の評価額（株数 × 今日の終値）と、引く年ごとの株価の前年比（銘柄の順） */
+export interface PriceShock {
+  pv: number[]
+  ratio: (year: number) => number[]
+  /** 元本（下回ったかを数える） */
+  amount: number
+}
+/** 評価額の幅を描く年数の上限（年を独立に引くので、長いほど少ない年の偏りが効く。§2.2） */
+export const VALUE_YEARS = 10
+/** 引ける年がこれより少なければ評価額の幅を出さない（§2.2） */
+export const VALUE_MIN_DRAWS = 6
+/** 前年比の範囲（対数を取る前に切る。§2.2 の 3） */
+export const clampRatio = (r: number): number => Math.min(100, Math.max(0.01, r))
+
+/**
+ * 配当の帯と評価額の幅を同じ抽選で回す（§2.2 の 7）。株価の倍率は乱数を使わないので、price を渡しても配当の帯の値は変わらない。
+ * 評価額: 株価の前年比から銘柄ごとに自分の対数の平均を引き（伸びを除く）、年ごとに株価の分の 50% 点を今の評価額に合わせ直し、
+ * 配当の帯と同じ倍率に合わせた配当の累計を足す。引ける年が VALUE_MIN_DRAWS に満たない・price が無ければ value は null
+ */
+export function bandsOf(
+  parts: { id: string; s17: string | null; line: number[] }[],
+  pool: StressItem[],
+  thisYear: number,
+  seed: string,
+  price?: PriceShock,
+): { band: Band | null; value: ValueBand | null; years: number[] } {
   const H = parts[0]?.line.length ?? 0
-  if (!pool.length || !parts.length || !H) return null
-  const first = Math.min(...pool.map((i) => i.from))
-  const years: number[] = []
-  for (let y = first + 2; y < thisYear; y++) {
-    const n = pool.filter((i) => covered(i, y, thisYear)).length
-    if (n >= pool.length * 0.5) years.push(y)
-  }
-  if (!years.length) return null
+  if (!pool.length || !parts.length || !H) return { band: null, value: null, years: [] }
+  const years = bandYears(pool, thisYear)
+  if (!years.length) return { band: null, value: null, years }
   const targets = parts.map((p) => ({ id: p.id, s17: p.s17 }))
   // 銘柄 × 年の前年比（0 は 1% として対数を取る）
   const ratio = years.map((y) => {
@@ -261,15 +308,28 @@ export function bandOf(
   for (const row of ratio) for (const r of row) sum += Math.log(r)
   const mu = Math.exp(sum / (ratio.length * parts.length))
   const shock = ratio.map((row) => row.map((r) => r / mu))
+  // 株価: 銘柄ごとに自分の対数の平均を引く（§2.2 の 4）
+  const usePrice = !!price && years.length >= VALUE_MIN_DRAWS
+  const S = usePrice ? Math.min(H, VALUE_YEARS) : 0
+  let pshock: number[][] = []
+  if (usePrice) {
+    const pr = years.map((y) => price.ratio(y).map(clampRatio))
+    const muP = parts.map((_, i) => Math.exp(pr.reduce((a, row) => a + Math.log(row[i]!), 0) / pr.length))
+    pshock = pr.map((row) => row.map((r, i) => r / muP[i]!))
+  }
   const next = rng(seedOf(seed))
   const vals = Array.from({ length: H }, () => new Float64Array(BAND_DRAWS))
   const cums = Array.from({ length: H }, () => new Float64Array(BAND_DRAWS))
+  const pvals = Array.from({ length: S }, () => new Float64Array(BAND_DRAWS))
   const mult = new Float64Array(parts.length)
+  const pmult = new Float64Array(parts.length)
   for (let k = 0; k < BAND_DRAWS; k++) {
     mult.fill(1)
+    pmult.fill(1)
     let cum = 0
     for (let t = 0; t < H; t++) {
-      const s = shock[Math.floor(next() * shock.length)]!
+      const j = Math.floor(next() * shock.length)
+      const s = shock[j]!
       let v = 0
       for (let i = 0; i < parts.length; i++) {
         mult[i]! *= s[i]!
@@ -278,13 +338,44 @@ export function bandOf(
       cum += v
       vals[t]![k] = v
       cums[t]![k] = cum
+      if (t < S) {
+        const ps = pshock[j]!
+        let pv = 0
+        for (let i = 0; i < parts.length; i++) {
+          pmult[i]! *= ps[i]!
+          pv += price!.pv[i]! * pmult[i]!
+        }
+        pvals[t]![k] = pv
+      }
     }
   }
   const out: Band = { p10: [], p50: [], p90: [], c10: [], c50: [], c90: [], years: years.length }
+  const value: ValueBand | null = usePrice ? { p10: [], p50: [], p90: [], below: [], years: years.length, shown: S } : null
+  const pv0 = usePrice ? price.pv.reduce((a, b) => a + b, 0) : 0
   let lineCum = 0
   for (let t = 0; t < H; t++) {
     const line = parts.reduce((a, p) => a + p.line[t]!, 0)
     lineCum += line
+    // 評価額は、配当の累計を並べ替える前に回ごとに足す（並べ替えると回の対応が崩れる）
+    if (value && t < S) {
+      const cmid = quantile(Float64Array.from(cums[t]!).sort(), 0.5)
+      const sc = cmid > 0 ? lineCum / cmid : 0
+      const pmid = quantile(Float64Array.from(pvals[t]!).sort(), 0.5)
+      const sp = pmid > 0 ? pv0 / pmid : 0
+      const tot = new Float64Array(BAND_DRAWS)
+      let below = 0
+      // 丸めの誤差で真ん中の回を「下回った」に数えない（無配の 1 年目は値が引ける年の数しかない。§2.2 の 7）
+      const floor = price!.amount * (1 - 1e-9)
+      for (let k = 0; k < BAND_DRAWS; k++) {
+        tot[k] = pvals[t]![k]! * sp + cums[t]![k]! * sc
+        if (tot[k]! < floor) below++
+      }
+      tot.sort()
+      value.p10.push(quantile(tot, 0.1))
+      value.p50.push(quantile(tot, 0.5))
+      value.p90.push(quantile(tot, 0.9))
+      value.below.push(below)
+    }
     const v = vals[t]!.sort()
     const c = cums[t]!.sort()
     // 50% 点を選んだ方式の線にそろえる（分母が 0 なら帯も 0）
@@ -297,7 +388,66 @@ export function bandOf(
     out.c50.push(quantile(c, 0.5) * sc)
     out.c90.push(quantile(c, 0.9) * sc)
   }
-  return out
+  return { band: out, value, years }
+}
+
+// ---------------------------------------------------------------- 株価の前年比（評価額の幅・下落シナリオ。docs/design-value-band.md §2.2・§2.3）
+/** 中央値のための母集団: 銘柄ごとの年 → 12 月の終値 */
+export interface PriceItem {
+  id: string
+  s17: string | null
+  dec: Map<number, number>
+}
+/** y 年の株価の前年比（y 年 12 月 ÷ y−1 年 12 月）。どちらかが無い・0 以下・有限でなければ null（§2.2 の 3） */
+export function yearRatio(dec: Map<number, number>, y: number): number | null {
+  const a = dec.get(y - 1)
+  const b = dec.get(y)
+  if (a == null || b == null || !(a > 0) || !(b > 0) || !Number.isFinite(a) || !Number.isFinite(b)) return null
+  return clampRatio(b / a)
+}
+export type RatioSrc = 'own' | 's17' | 'market'
+/**
+ * y 年の銘柄ごとの株価の前年比: 自分の前年比 → 17 業種の中央値 → 市場全体の中央値（母集団から）。どれも無ければ 1（動かさない）と 'market'。
+ * targets の dec は選んだ銘柄の価格から作る（ETF など母集団に無い銘柄も自分の値を持てる）
+ */
+export function priceRatios(
+  pool: PriceItem[],
+  y: number,
+  targets: { id: string; s17: string | null; dec: Map<number, number> }[],
+): { r: number; src: RatioSrc }[] {
+  const by17 = new Map<string, number[]>()
+  const all: number[] = []
+  for (const i of pool) {
+    const r = yearRatio(i.dec, y)
+    if (r == null) continue
+    all.push(r)
+    if (i.s17) by17.set(i.s17, [...(by17.get(i.s17) ?? []), r])
+  }
+  const mkt = median(all)
+  return targets.map((t) => {
+    const own = yearRatio(t.dec, y)
+    if (own != null) return { r: own, src: 'own' as const }
+    const m17 = t.s17 ? median(by17.get(t.s17) ?? []) : null
+    if (m17 != null) return { r: m17, src: 's17' as const }
+    return { r: mkt ?? 1, src: 'market' as const }
+  })
+}
+/** 下落シナリオの年（§2.3）: TOPIX 連動 ETF の 12 月から 12 月への前年比がいちばん低い年（今年より前。同じなら新しい年）。無ければ null */
+export function dropYear(etfDec: Map<number, number>, thisYear: number): { year: number; ratio: number } | null {
+  let best: { year: number; ratio: number } | null = null
+  for (const y of [...etfDec.keys()].sort((a, b) => a - b)) {
+    if (y >= thisYear) continue
+    const r = yearRatio(etfDec, y)
+    if (r == null) continue
+    if (!best || r <= best.ratio + 1e-12) best = { year: y, ratio: r }
+  }
+  return best
+}
+/** 株価が戻らなくても、配当の累計で元本に戻る年（§2.3）: v1 + cum(t) ≥ amount の最初の t（horizon まで）。1 年目の配当が 0・届かなければ null */
+export function backYear(v1: number, cums: number[], amount: number): number | null {
+  if (!(cums[0]! > 0)) return null
+  for (let t = 0; t < cums.length; t++) if (v1 + cums[t]! >= amount) return t + 1
+  return null
 }
 
 /**

@@ -201,3 +201,35 @@ test.describe('Yahoo Finance へのリンク（FR-I10, FR-KB4）', () => {
     await expect.poll(opened).toHaveLength(2)
   })
 })
+
+test.describe('持った期間ごとの結果と今の利回り以上だった月（FR-I12・FR-I13。docs/design-value-band.md §3）', () => {
+  test('8058 では値動きの並びの最下段に表と、配当の欄に今の利回り以上だった月。1605 では表を出さず、8002 では月の行を出さない', async ({
+    start,
+  }) => {
+    const { page } = await start()
+    await tab(page, 'screener')
+    const si = info(page)
+    await si.locator('.meta').click()
+    await expect(si).toHaveClass(/focused/)
+    await jump(page, '8058')
+    await expect(si.locator('.sym')).toContainText('8058')
+    const hold = si.getByTestId('si-hold')
+    await expect(hold).toBeVisible()
+    await expect(hold).toContainText('持った期間ごとの結果')
+    await expect(hold).toContainText('配当込み · 税引前')
+    await expect(hold).toContainText('1 年')
+    await expect(hold).toContainText(/\d+\/\d+/)
+    await expect(hold.getByTestId('si-hold-worst')).toContainText('いちばん悪かった月')
+    await expect(hold.getByTestId('si-hold-worst')).toContainText('同じ月の TOPIX')
+    await expect(si.getByTestId('si-ymon')).toContainText(/今の利回り（[\d.]+%）以上だった月 \d+\/\d+/)
+    // 上場 12 か月未満: 表を出さない
+    await jump(page, '1605')
+    await expect(si.locator('.sym')).toContainText('1605')
+    await expect(si.getByTestId('si-hold')).toHaveCount(0)
+    // 無配に転じた: 今の利回り以上だった月は出さない（持った期間ごとの結果は値段だけで出す）
+    await jump(page, '8002')
+    await expect(si.locator('.sym')).toContainText('8002')
+    await expect(si.getByTestId('si-ymon')).toHaveCount(0)
+    await expect(si.getByTestId('si-hold')).toBeVisible()
+  })
+})

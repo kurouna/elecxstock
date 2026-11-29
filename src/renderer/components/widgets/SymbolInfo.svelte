@@ -9,7 +9,7 @@
 import { yahooQuoteUrl } from '@shared/attribution'
 import { jstNow } from '@shared/calendar'
 import type { Dividend, InfoExtra } from '@shared/types'
-import { breakdownFor } from '@shared/yieldPath'
+import { breakdownFor, monthsAtOrAbove } from '@shared/yieldPath'
 import { onMount, untrack } from 'svelte'
 import { condsText, distanceText } from '../../lib/alertText'
 import { changeSymbol } from '../../lib/chartMenu'
@@ -40,6 +40,7 @@ import {
 import { inDock, type PaneNode, paneSymbol, patchState } from '../../stores/layout.svelte'
 import Icon from '../Icon.svelte'
 import PaneHeader from '../PaneHeader.svelte'
+import HoldReturns from './info/HoldReturns.svelte'
 import YieldBreakdown from './info/YieldBreakdown.svelte'
 import YieldOverlay from './info/YieldOverlay.svelte'
 
@@ -100,6 +101,8 @@ $effect(() => {
 // ---------------- 利回りの変化の内訳（FR-I11。docs/design-yield-breakdown.md）
 const ydSpan = $derived<5 | 'max'>(pane.state.ydSpan === 'max' ? 'max' : 5)
 const yd = $derived(breakdownFor(extra?.yieldPath, ydSpan))
+/** 今の利回り以上だった月（FR-I13。docs/design-value-band.md §3.5）。比べる値は画面に出す実績利回り */
+const ymon = $derived(monthsAtOrAbove(extra?.yieldPath, m?.yieldTrailing))
 let ydOpen = $state(false)
 let ydTip = $state(false)
 /** 十字線の月（月で持つ。取得で点が増えても同じ月に留まる） */
@@ -515,6 +518,9 @@ onMount(() =>
           <div class="cap">{t(p >= 66 ? 'si.yHigh' : p <= 33 ? 'si.yLow' : 'si.yMid', { v: `${fmt(m.yieldTrailing)}%`, n: r.years })}</div>
         </div>
       {/if}
+      {#if ymon && m?.yieldTrailing != null}
+        <div class="ymon" data-testid="si-ymon"><span>{t('si.ymon', { v: `${fmt(m.yieldTrailing)}%` })} <b class="num">{ymon.k}/{ymon.n}</b></span><span class="muted num">{ymon.from}〜{ymon.to}</span></div>
+      {/if}
       {#if yd.kind !== 'hidden' && extra?.yieldPath}
         <YieldBreakdown path={extra.yieldPath} view={yd} {reit} bind:tip={ydTip} onopen={() => void ydOpenPlane()} />
       {/if}
@@ -613,6 +619,12 @@ onMount(() =>
           {/each}
           <div class="hint"><kbd>{keyOf('alertNew')}</kbd> {t('si.alertNew')} · <kbd>{keyOf('alerts')}</kbd> {t('si.alertList')}</div>
         </section>
+        {#if extra?.holdReturns}
+          <section class="card c-hr" data-testid="si-hold">
+            <h5>{t('si.hr')}<span class="grow"></span><span class="muted hr-i" title={t('si.hr.note')}>ⓘ</span></h5>
+            <HoldReturns data={extra.holdReturns} />
+          </section>
+        {/if}
       </div>
     </div>
   </div>
@@ -1064,6 +1076,20 @@ onMount(() =>
     font-size: var(--fs-1);
     color: var(--text-2);
   }
+  /* 今の利回り以上だった月（FR-I13）: 利回りの範囲の文の下の 1 行。判定の言葉は使わず、数だけ */
+  .ymon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: -4px 0 8px;
+    font-size: var(--fs-1);
+    color: var(--text-2);
+  }
+  .ymon b {
+    color: var(--text);
+    font-weight: 600;
+  }
   .rec {
     padding: 5px 8px;
     margin-bottom: 8px;
@@ -1296,11 +1322,15 @@ onMount(() =>
   @container cards (min-width: 660px) {
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto 1fr;
-      grid-template-areas: 'tech held' 'tech al';
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: 'tech held' 'tech al' 'hr hr';
     }
     .cards.noheld {
-      grid-template-areas: 'tech al';
+      grid-template-rows: auto auto;
+      grid-template-areas: 'tech al' 'hr hr';
+    }
+    .c-hr {
+      grid-area: hr;
     }
     .c-tech {
       grid-area: tech;
@@ -1311,6 +1341,12 @@ onMount(() =>
     .c-al {
       grid-area: al;
     }
+  }
+  .c-hr {
+    container: hr / inline-size;
+  }
+  .hr-i {
+    cursor: help;
   }
   .pnl {
     display: flex;

@@ -254,6 +254,28 @@ export function basisNotes(r: SimResult, tab: SimTab, screen: boolean, lang: Lan
     }
     if (r.settings.method === 'trend') out.push({ k: 'sim.n.trend', warn: true })
     if (r.fwd.stress) out.push({ k: 'sim.n.stress', a: { y: r.fwd.stress.year, p: pct(r.fwd.stress.ratio - 1) } })
+    // 評価額の幅と下落シナリオ（docs/design-value-band.md §2.4）
+    const f = r.fwd
+    if (f.value) {
+      out.push({ k: 'sim.n.valueBand', a: { n: f.value.years } })
+      out.push({ k: 'sim.n.valueLag' })
+      out.push({ k: 'sim.n.valueSurvivor', warn: true })
+      if (r.settings.method === 'growth') out.push({ k: 'sim.n.valueGrowth' })
+    }
+    if (f.value || f.drop) out.push({ k: 'sim.n.valueTax' })
+    if (f.draws > 0 && f.draws < 10)
+      out.push(
+        f.drop && !f.drop.drawn
+          ? { k: 'sim.n.valueShortDrop', a: { n: f.draws, y: f.drop.year }, warn: true }
+          : { k: 'sim.n.valueShort', a: { n: f.draws }, warn: true },
+      )
+    if (f.value && f.filled.stocks)
+      out.push(
+        f.rows.length === 1
+          ? { k: 'sim.n.valueFilledOne', a: { n: f.draws, m: f.filled.years }, warn: true }
+          : { k: 'sim.n.valueFilled', a: { k: f.filled.stocks }, warn: true },
+      )
+    if (f.drop) out.push({ k: 'sim.n.drop', a: { y: f.drop.year, p: pct(f.drop.ratio - 1) } })
     const gone = r.excluded.filter((x) => x.reason === 'delisted').length
     if (gone) out.push({ k: 'sim.n.delistedFwd', a: { n: gone }, warn: true })
     const short = r.fwd.rows.filter((x) => x.short).length

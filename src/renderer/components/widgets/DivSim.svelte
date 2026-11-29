@@ -73,6 +73,7 @@ import { setMaximized } from '../../lib/paneMax'
 import { IS_FREE } from '../../lib/windowSlot'
 import { MASK, privacy } from '../../lib/privacy.svelte'
 import { localX } from '../../lib/pointer'
+import { dropRead, valChart, valCross, valRead, valYear } from '../../lib/valueBand'
 import { SelectionFollow } from '../../lib/selection'
 import { liveConditions } from '../../lib/screens'
 import {
@@ -335,7 +336,7 @@ const rows = $derived<InstrumentId[]>(
       : sortFwd(result.fwd.rows, fsort).map((r) => r.id),
 )
 const staleOf = $derived(new Map((result?.stale ?? []).map((s) => [s.id, s.d])))
-const CARDS: Record<SimTab, string[]> = { past: ['hero', 'hist', 'years', 'wf', 'luck', 'basis', 'table'], fwd: ['hero', 'fy', 'cal', 'sens', 'basis', 'table'] }
+const CARDS: Record<SimTab, string[]> = { past: ['hero', 'hist', 'years', 'wf', 'luck', 'basis', 'table'], fwd: ['hero', 'fy', 'val', 'cal', 'sens', 'basis', 'table'] }
 let card = $state<string | null>(null)
 let row = $state(0)
 let cross = $state(-1)
@@ -549,6 +550,22 @@ function fyMove(e: MouseEvent) {
 const fci = $derived(fwd && fcross >= 0 ? Math.min(fcross, fwd.years.length - 1) : -1)
 const fyRead = $derived(fwd && fci >= 0 ? fwdReadout(fwd.years, fci, fwd.amount, fwd.band) : null)
 
+// 評価額の幅（docs/design-value-band.md §2.4）: 十字線は年ごとの見込みと年の番号で共有する（fcross）。10 年目で打ち切る
+let vw = $state(0)
+let vh = $state(0)
+const vGeom = $derived(fwd?.value ? valChart(fwd, vw, vh) : null)
+const vYear = $derived(fwd?.value ? valYear(fcross, fwd.value.shown) : null)
+const vHead = $derived(fwd?.value && vYear ? valRead(fwd, vYear.i) : null)
+/** 図の十字線の年（11 年目より後を指しているときは描かない） */
+const vci = $derived(fwd?.value && fcross >= 0 && fcross < fwd.value.shown ? fcross : -1)
+const vRead = $derived(fwd?.value && vci >= 0 ? valRead(fwd, vci) : null)
+const dRead = $derived(fwd ? dropRead(fwd) : null)
+function valMove(e: MouseEvent) {
+  if (!vGeom) return
+  card = 'val'
+  fcross = vGeom.indexAt(localX(e.clientX, (e.currentTarget as HTMLElement).getBoundingClientRect(), vw))
+}
+
 /** 減配の感応度（群のときだけ） */
 const sens = $derived(fwd && !isOne ? sensitivity(fwd.rows) : [])
 /** 目標の配当（設定の「配当の目標」。ポートフォリオと同じ値） */
@@ -612,6 +629,7 @@ function key(e: KeyboardEvent): boolean {
   if ((k === 'Home' || k === 'End') && result) {
     if (card === 'hist' && past) cross = k === 'Home' ? 0 : past.dates.length - 1
     else if (card === 'fy' && fwd) fcross = k === 'Home' ? 0 : fwd.years.length - 1
+    else if (card === 'val' && fwd?.value) fcross = valCross(fcross, k, fwd.value.shown)
     else if (!isOne) {
       card = 'table'
       row = k === 'Home' ? 0 : Math.max(0, n - 1)
@@ -630,6 +648,10 @@ function key(e: KeyboardEvent): boolean {
     if (card === 'fy' && fwd) {
       const m = fwd.years.length
       fcross = fcross < 0 ? 0 : Math.max(0, Math.min(m - 1, fcross + d * (e.shiftKey ? 5 : 1)))
+      return true
+    }
+    if (card === 'val' && fwd?.value) {
+      fcross = valCross(fcross, k, fwd.value.shown, e.shiftKey)
       return true
     }
     if (card === 'cal' && fwd) {
@@ -1028,6 +1050,65 @@ onMount(() =>
             {#if fyGeom && fyGeom.principal == null && fwd.y1 > 0}{fwd.paybackYears != null ? t('sim.paybackFar', { a: money(fwd.amount), n: fwd.paybackYears, m: t(`sim.m.${settings.method}` as Key) }) : t('sim.paybackNever', { a: money(fwd.amount) })}{/if}
           </div>
         </section>
+        <!-- 評価額の幅（docs/design-value-band.md §2.4）。十字線は年ごとの見込みと年の番号で共有する -->
+        <section class="card c-val" class:sel={card === 'val'} data-card="val" role="group" aria-label={t(fwd.held ? 'sim.valHeld' : 'sim.val')} aria-current={card === 'val'} data-testid="sim-val">
+          <h3>{t(fwd.held ? 'sim.valHeld' : 'sim.val')} <span class="dim">{t('sim.valSub')}</span>
+            {#if fwd.value}
+              <span class="right legend">
+                <span class="sw band"></span>{t('sim.val.lBand')}
+                <span class="sw vmid"></span>{t('sim.val.lMid')}
+                <span class="sw principal"></span>{t(fwd.held ? 'sim.val.lNow' : 'sim.l.principal')}
+              </span>
+            {/if}
+          </h3>
+          {#if fwd.value && vHead && vYear}
+            <div class="vhead" data-testid="sim-val-head">
+              <span class="vyr">{t('sim.val.head', { n: vHead.year })}</span>
+              <span class="vlo num">{money(vHead.lo)}</span>
+              {#if vHead.rel != null}<span class="vrel num" class:up={vHead.rel > 5e-4} class:down={vHead.rel < -5e-4}>（{t(fwd.held ? 'sim.val.relHeld' : 'sim.val.rel', { p: pct(vHead.rel, 0) })}）</span>{/if}
+              <span class="dim">〜</span>
+              <span class="vhi num">{money(vHead.hi)}</span>
+              <span class="vrv">· {t('sim.val.recv')} <b class="num">{money(vHead.recv)}</b></span>
+              {#if vYear.capped}<span class="vcap">{t('sim.val.capped')}</span><span class="dim">{t('sim.val.cappedWhy', { n: fwd.value.years })}</span>{/if}
+            </div>
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div class="chart" bind:clientWidth={vw} bind:clientHeight={vh} onmousemove={valMove} onmouseleave={() => (fcross = -1)}>
+              {#if vGeom}
+                {@const g = vGeom}
+                <svg viewBox={`0 0 ${vw} ${vh}`} aria-label={t('sim.val')} data-testid="sim-val-chart">
+                  {#each g.ticks as v (v)}
+                    <line x1={g.pad.l} x2={vw - g.pad.r} y1={g.y(v)} y2={g.y(v)} class="grid" />
+                    <text x={vw - 4} y={g.y(v) + 3} class="ax end">{money(v)}</text>
+                  {/each}
+                  <path class="bandarea" d={g.area} />
+                  <path class="ln vmid" d={g.mid} />
+                  <line x1={g.pad.l} x2={vw - g.pad.r} y1={g.base} y2={g.base} class="base" />
+                  {#each g.xTicks as i (i)}<text x={g.x(i)} y={vh - 4} class="ax mid">{i + 1}</text>{/each}
+                  {#if vci >= 0}<line x1={g.x(vci)} x2={g.x(vci)} y1={g.pad.t} y2={vh - g.pad.b} class="cross" />{/if}
+                </svg>
+                {#if vRead && vci >= 0}
+                  <div class="tip" data-testid="sim-val-read" style:left={g.x(vci) > vw / 2 ? undefined : `${g.x(vci) + 10}px`} style:right={g.x(vci) > vw / 2 ? `${vw - g.x(vci) + 10}px` : undefined}>
+                    <div>{t('sim.yearN', { n: vRead.year })}</div>
+                    <div><span class="sw band"></span>{t('sim.val.read', { lo: money(vRead.lo), hi: money(vRead.hi) })}</div>
+                    <div>{t('sim.val.recv')} <b class="num">{money(vRead.recv)}</b></div>
+                    <div>{t(fwd.held ? 'sim.val.belowHeld' : 'sim.val.below', { n: vRead.below })}</div>
+                  </div>
+                {/if}
+              {/if}
+            </div>
+          {:else}
+            <div class="vnone dim" data-testid="sim-val-none">{fwd.draws < 6 ? t('sim.val.none', { n: fwd.draws }) : t('sim.val.noData')}</div>
+          {/if}
+          <div class="vdrop" data-testid="sim-drop">
+            {#if dRead}
+              <span class="vdk" title={t('sim.drop.hint')}>{t('sim.drop', { y: dRead.year })} ⓘ</span>
+              <span>{t('sim.drop.y1')} <b class="num">{money(dRead.v1)}</b>{#if dRead.rel != null} <span class="num" class:up={dRead.rel > 5e-4} class:down={dRead.rel < -5e-4}>{pct(dRead.rel, 0)}</span>{/if}{#if dRead.src}<span class="dim">{dRead.src === 's17' ? ` (${t('sim.mark.s17')})` : dRead.src === 'market' ? ` (${t('sim.mark.market')})` : ''}</span>{/if}</span>
+              <span class="vback">· {#if dRead.noDiv}{t('sim.drop.noDiv')}{:else if dRead.back != null}{t(fwd.held ? 'sim.drop.backHeld' : 'sim.drop.back', { n: dRead.back })}{:else}{t(fwd.held ? 'sim.drop.neverHeld' : 'sim.drop.never', { h: settings.horizon })}{/if}</span>
+            {:else}
+              <span class="dim">{t('sim.drop.none')}</span>
+            {/if}
+          </div>
+        </section>
         <section class="card c-cal" class:sel={card === 'cal'} data-card="cal" role="group" aria-label={t('sim.cal')} aria-current={card === 'cal'}>
           <h3>{t('sim.cal')}
             <span class="right"><button type="button" class="tok" title="V" onclick={steps.receipt}>{t(view.receipt ? 'sim.cal.receipt' : 'sim.cal.ex')}</button></span>
@@ -1369,7 +1450,7 @@ onMount(() =>
     grid-template-areas: 'hero' 'hist' 'years' 'wf' 'luck' 'basis' 'table';
   }
   .grid.fwd {
-    grid-template-areas: 'hero' 'fy' 'cal' 'sens' 'basis' 'table';
+    grid-template-areas: 'hero' 'fy' 'val' 'cal' 'sens' 'basis' 'table';
   }
   @container (min-width: 760px) {
     .grid {
@@ -1380,8 +1461,8 @@ onMount(() =>
       grid-template-rows: minmax(280px, 3fr) minmax(200px, 2fr) auto auto;
     }
     .grid.fwd {
-      grid-template-areas: 'hero hero fy fy fy fy' 'cal cal cal sens sens sens' 'basis basis basis basis basis basis' 'table table table table table table';
-      grid-template-rows: minmax(260px, 3fr) minmax(200px, 2fr) auto auto;
+      grid-template-areas: 'hero hero fy fy fy fy' 'val val val val val val' 'cal cal cal sens sens sens' 'basis basis basis basis basis basis' 'table table table table table table';
+      grid-template-rows: minmax(260px, 3fr) minmax(240px, auto) minmax(200px, 2fr) auto auto;
     }
   }
   @container (min-width: 1180px) {
@@ -1395,8 +1476,8 @@ onMount(() =>
     /* 広い（12 列。最大化）ときは左右の列に分けてから並べる（左: ヒーロー → 月ごとの配当、右: 見込みの図 → 前提）。
        上の段はヒーローの中身の高さ、前提は中身の高さだけにして、図が残りの高さを使う。狭い（6 列）ときは上下の段のまま */
     .grid.fwd {
-      grid-template-areas: 'hero hero hero hero fy fy fy fy fy fy fy fy' 'cal cal cal cal fy fy fy fy fy fy fy fy' 'sens sens sens sens basis basis basis basis basis basis basis basis' 'table table table table table table table table table table table table';
-      grid-template-rows: minmax(240px, auto) minmax(240px, 1fr) auto auto;
+      grid-template-areas: 'hero hero hero hero fy fy fy fy fy fy fy fy' 'cal cal cal cal fy fy fy fy fy fy fy fy' 'sens sens sens sens val val val val val val val val' 'basis basis basis basis basis basis basis basis basis basis basis basis' 'table table table table table table table table table table table table';
+      grid-template-rows: minmax(240px, auto) minmax(240px, 1fr) minmax(260px, auto) auto auto;
     }
   }
   .scope {
@@ -1427,7 +1508,7 @@ onMount(() =>
     grid-template-areas: 'hero' 'hist' 'years' 'basis';
   }
   .grid.one.fwd {
-    grid-template-areas: 'hero' 'fy' 'cal' 'basis';
+    grid-template-areas: 'hero' 'fy' 'val' 'cal' 'basis';
   }
   @container (min-width: 760px) {
     .grid.one.past {
@@ -1435,8 +1516,8 @@ onMount(() =>
       grid-template-rows: minmax(280px, 3fr) minmax(200px, 2fr);
     }
     .grid.one.fwd {
-      grid-template-areas: 'hero hero fy fy fy fy' 'cal cal cal basis basis basis';
-      grid-template-rows: minmax(260px, 3fr) minmax(200px, 2fr);
+      grid-template-areas: 'hero hero fy fy fy fy' 'val val val val val val' 'cal cal cal basis basis basis';
+      grid-template-rows: minmax(260px, 3fr) minmax(240px, auto) minmax(200px, 2fr);
     }
   }
   @container (min-width: 1180px) {
@@ -1445,8 +1526,8 @@ onMount(() =>
       grid-template-rows: minmax(240px, auto) minmax(200px, 1fr) auto;
     }
     .grid.one.fwd {
-      grid-template-areas: 'hero hero hero hero fy fy fy fy fy fy fy fy' 'cal cal cal cal fy fy fy fy fy fy fy fy' 'cal cal cal cal basis basis basis basis basis basis basis basis';
-      grid-template-rows: minmax(240px, auto) minmax(200px, 1fr) auto;
+      grid-template-areas: 'hero hero hero hero fy fy fy fy fy fy fy fy' 'cal cal cal cal fy fy fy fy fy fy fy fy' 'val val val val val val val val val val val val' 'basis basis basis basis basis basis basis basis basis basis basis basis';
+      grid-template-rows: minmax(240px, auto) minmax(200px, 1fr) minmax(260px, auto) auto;
     }
   }
   .c-hero {
@@ -1460,6 +1541,9 @@ onMount(() =>
   }
   .c-fy {
     grid-area: fy;
+  }
+  .c-val {
+    grid-area: val;
   }
   .c-cal {
     grid-area: cal;
@@ -1685,6 +1769,75 @@ onMount(() =>
   .bandarea {
     fill: var(--text-2);
     opacity: 0.16;
+  }
+  /* 評価額の幅（docs/design-value-band.md §2.4） */
+  .sw.vmid {
+    background: var(--text-2);
+    height: 2px;
+  }
+  .ln.vmid {
+    stroke: var(--text-2);
+    stroke-width: 1.8;
+  }
+  .vhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: var(--fs-2);
+    color: var(--text-2);
+  }
+  .vhead .vyr {
+    font-size: var(--fs-3);
+  }
+  .vhead .vlo {
+    font-size: var(--fs-5);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .vhead .vhi {
+    font-size: var(--fs-4);
+    font-weight: 600;
+  }
+  .vhead .vrv b {
+    color: var(--gold);
+    font-weight: 500;
+  }
+  .vhead .vcap {
+    font-size: var(--fs-1);
+    color: var(--focus);
+    border: 1px solid color-mix(in srgb, var(--focus) 50%, transparent);
+    border-radius: var(--radius);
+    padding: 0 6px;
+  }
+  .vnone {
+    flex: 1;
+    min-height: 80px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .vdrop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    font-size: var(--fs-2);
+    color: var(--text-2);
+    border-top: 1px solid var(--line-soft);
+    padding-top: 6px;
+  }
+  .vdrop .vdk {
+    color: var(--text);
+    font-weight: 500;
+    cursor: help;
+  }
+  .vdrop b {
+    color: var(--text);
+    font-weight: 600;
   }
   .sw.principal {
     background: var(--text-3);

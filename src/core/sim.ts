@@ -3,8 +3,8 @@
 import { addYears } from '@shared/calendar'
 import { METRIC_COLUMNS } from '@shared/fields'
 import { TOPIX_ETF } from '@shared/markets'
-import { baseDate, buildPx, type Px, priceAt, tradingOnOrBefore } from '@shared/sim/backtest'
-import type { StressItem } from '@shared/sim/forecast'
+import { baseDate, buildPx, decCloses, type Px, priceAt, tradingOnOrBefore } from '@shared/sim/backtest'
+import type { PriceItem, StressItem } from '@shared/sim/forecast'
 import { groupKey } from '@shared/sim/peers'
 import { splitRescreen, yieldAt } from '@shared/sim/rescreen'
 import { type SimStock, simulate } from '@shared/sim/run'
@@ -49,6 +49,7 @@ export class SimData {
   private lite = new Map<InstrumentId, SimStock | null>()
   private insts: Instrument[] | null = null
   private pool: StressItem[] | null = null
+  private ppool: PriceItem[] | null = null
   private divFromCache = new Map<InstrumentId, JstDate>()
   /** 計算中のデータの基準の日（配当の記録の始まりを決める） */
   private today: JstDate = lastClosedSession()
@@ -71,6 +72,7 @@ export class SimData {
     this.lite.clear()
     this.insts = null
     this.pool = null
+    this.ppool = null
     this.divFromCache.clear()
   }
   /** キャッシュを作ったデータの基準の日（変わったら作り直す。配当の記録の始まり・ストレスの母集団がこの日で決まるため） */
@@ -99,6 +101,7 @@ export class SimData {
       this.full.clear()
       this.lite.clear()
       this.pool = null
+      this.ppool = null
       this.divFromCache.clear()
       this.cachedFor = today
     }
@@ -139,6 +142,7 @@ export class SimData {
       members,
       universe,
       stressPool: this.stressPool(today),
+      pricePool: this.pricePool(),
       ...(held ? { held } : {}),
       ...(re ? { rescreen: re } : {}),
     })
@@ -316,6 +320,34 @@ export class SimData {
       .filter((b) => b.d.slice(0, 7) < first)
       .map((b) => ({ d: b.d, c: b.c }))
     return buildPx([...head, ...ends.map((e) => ({ d: `${e.m}-01`, c: e.c }))], [])
+  }
+
+  /**
+   * 株価の前年比を中央値で埋めるための、全銘柄の年ごとの 12 月の終値（docs/design-value-band.md §2.2）。
+   * 月次系列の 12 月の行（全期間。下落シナリオの年のため）を 1 回の検索で読み、同業種の相手と同じ月末の終値（直近 11 年。誤りの点を除き、
+   * 月次系列より後の月は日足の月末）で上書きする。中央値にだけ使う（選んだ銘柄の前年比は自分の価格から）
+   */
+  private pricePool(): PriceItem[] {
+    if (this.ppool) return this.ppool
+    const insts = this.instruments().filter(poolable)
+    const ids = new Set(insts.map((i) => i.id))
+    const dec = new Map<InstrumentId, Map<number, number>>()
+    for (const r of this.repo.db.all<{ id: string; m: string; c: number }>(
+      `SELECT id, m, c FROM monthly_bars WHERE substr(m, 6, 2) = '12' AND c > 0`,
+    )) {
+      if (!ids.has(r.id)) continue
+      const m = dec.get(r.id) ?? new Map<number, number>()
+      m.set(Number(r.m.slice(0, 4)), r.c)
+      dec.set(r.id, m)
+    }
+    this.prefetchLite(insts)
+    this.ppool = insts.map((i) => {
+      const m = dec.get(i.id) ?? new Map<number, number>()
+      const s = this.stock(i.id, false)
+      if (s) for (const [y, c] of decCloses(s.px)) m.set(y, c)
+      return { id: i.id, s17: groupKey(this.attrs(i), 's17'), dec: m }
+    })
+    return this.ppool
   }
 
   /** ストレスの年を選ぶ全銘柄の年ごとの 1 株配当（1 回の検索） */
