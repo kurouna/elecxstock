@@ -71,7 +71,8 @@ describe('取得失敗の記録（FR-F7）', () => {
     await idle()
     const job = (await call('jobs.list', {})).find((j) => j.id === id)!
     expect(job.status).toBe('done')
-    expect(job.failed).toBe(1)
+    // 銘柄を指定した取り直しは日足と月次系列を取る（FR-D10）ので、失敗した 1 銘柄で 2 項目
+    expect(job.failed).toBe(2)
     const f = await call('data.failures', {})
     const mine = f.filter((x) => x.id === 'JP:8306')
     expect(mine).toHaveLength(1)

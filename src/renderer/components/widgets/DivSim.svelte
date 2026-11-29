@@ -1097,7 +1097,10 @@ onMount(() =>
               {/if}
             </div>
           {:else}
-            <div class="vnone dim" data-testid="sim-val-none">{fwd.draws < 6 ? t('sim.val.none', { n: fwd.draws }) : t('sim.val.noData')}</div>
+            <div class="vnone dim" data-testid="sim-val-none">
+              <span>{fwd.draws < 6 ? t('sim.val.none', { n: fwd.draws }) : t('sim.val.noData')}</span>
+              {#if (app.status?.monthlyStale ?? 0) > 0}<span>{t('sim.val.refetchHint', { n: (app.status?.monthlyStale ?? 0).toLocaleString() })}</span>{/if}
+            </div>
           {/if}
           <div class="vdrop" data-testid="sim-drop">
             {#if dRead}

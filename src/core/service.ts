@@ -215,6 +215,7 @@ export class CoreService {
       provider,
       retentionYears: () => this.user.load('settings').retentionYears,
       userCodes: () => this.trackedCodes(),
+      div10Since: () => this.div10Since,
       // 先に取る銘柄: ウォッチリストと保有・アラートの銘柄（FR-F8、FR-AL10）
       listed: () =>
         new Set([
@@ -840,8 +841,16 @@ export class CoreService {
         return res as Results[M]
       }
       case 'jobs.start': {
-        const kind = P.kind as 'initial' | 'daily' | 'universe'
+        const kind = P.kind as 'initial' | 'daily' | 'universe' | 'monthly'
         if (kind === 'universe') return this.jobs.enqueue('universe', ['U']) as Results[M]
+        // 古い月次系列をまとめて取り直す（FR-D10。設定のデータのタブ）。待っている項目は重ねない。無ければ 0
+        if (kind === 'monthly') {
+          const items = r
+            .staleMonthly(this.div10Since)
+            .map((id) => `M:${id}`)
+            .filter((x) => !this.jobs.isPending('monthly', x) && !this.jobs.isPending('refetch', x))
+          return (items.length ? this.jobs.enqueue('monthly', items) : 0) as Results[M]
+        }
         if (kind === 'initial') return this.jobs.enqueue('initial', ['U']) as Results[M]
         const u = this.db.meta('universeUpdated')
         const stale = !u || Date.now() - Date.parse(u) > 7 * 86400_000 // 7 日以上経っていればユニバースも更新（FR-U4）
@@ -850,7 +859,8 @@ export class CoreService {
       case 'jobs.refetch':
         return this.jobs.enqueue(
           'refetch',
-          (P.ids as string[]).map((id) => `F:${id}`),
+          // 日足（全期間）に続けて月次系列も取り直す（FR-S7・FR-D10）
+          [...(P.ids as string[]).map((id) => `F:${id}`), ...(P.ids as string[]).map((id) => `M:${id}`)],
         ) as Results[M]
       case 'jobs.reset': {
         this.jobs.cancelAll()
@@ -913,6 +923,7 @@ export class CoreService {
           provider: this.provider.id,
           offline: this.jobs.offline,
           universeUpdated: this.db.meta('universeUpdated'),
+          monthlyStale: r.staleMonthly(this.div10Since).length,
         } as Results[M]
       }
       case 'data.failures':

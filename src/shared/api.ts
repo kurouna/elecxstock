@@ -290,7 +290,7 @@ export const PARAMS = {
   'app.checkUpdate': z.object({}),
   'user.exportAll': z.object({}),
   'user.importAll': z.object({ json: z.string().max(20_000_000) }),
-  'jobs.start': z.object({ kind: z.enum(['initial', 'daily', 'universe']) }),
+  'jobs.start': z.object({ kind: z.enum(['initial', 'daily', 'universe', 'monthly']) }),
   'jobs.refetch': z.object({ ids }),
   'jobs.reset': z.object({ keepDelisted: z.boolean() }),
   'jobs.planRetention': z.object({ years: z.number().int().min(1).max(10) }),

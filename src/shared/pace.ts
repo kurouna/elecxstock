@@ -13,6 +13,9 @@ export const YAHOO_SLOW_INTERVAL_MS = 1000
 export const YAHOO_SLOW_JITTER_MS = 300
 export const YAHOO_SLOW_FOR_MS = 24 * 60 * 60 * 1000
 
+/** 日々の更新で取り直す古い月次系列の 1 日の上限（FR-D10。約 40 秒。1,600 銘柄なら約 20 日でそろう） */
+export const MONTHLY_PER_DAY = 80
+
 /** 初回の取得で取る銘柄のおおよその数（東証プライムと J-REIT。所要時間の見積もりに使う） */
 export const FIRST_RUN_SYMBOLS = 1650
 /** 1 リクエストあたりの、間隔に収まらない分のおおよその時間（ms。全期間の日足の応答・DB への書き込み・指標の計算） */

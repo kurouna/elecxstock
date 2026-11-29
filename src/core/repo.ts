@@ -454,6 +454,29 @@ export class Repo {
     this.db.run('UPDATE fetch_state SET last_monthly = NULL WHERE id = ?', id)
   }
   /** 日足はあるのに月次系列が無い（取り直しが要る）取得対象の銘柄（連動 ETF を含む）。指数（月次系列を使わない）は除く */
+  /**
+   * 古い月次系列（FR-D10。docs/design-value-band.md §14）: 月次系列を取ったことがあり、10 年分の配当を入れる前の版（div10Since より前。
+   * 空なら判断しない）で取った、または取ってから 365 日以上経った銘柄。母集団と見送りは missingMonthly と同じ。取った日の古い順
+   */
+  staleMonthly(div10Since: string, now = new Date()): InstrumentId[] {
+    const since = new Date(now.getTime() - 7 * 86400_000).toISOString()
+    const yearAgo = new Date(now.getTime() - 365 * 86400_000).toISOString()
+    return this.db
+      .all<{ id: string }>(
+        `SELECT f.id FROM fetch_state f JOIN instruments i ON i.id = f.id
+          WHERE f.last_full IS NOT NULL AND f.last_monthly IS NOT NULL
+            AND ((? <> '' AND f.last_monthly < ?) OR f.last_monthly < ?)
+            AND i.status = 'active' AND (i.market IN ('P', 'R') OR i.user_added = 1 OR i.id IN (${REF_ETF_IDS.map(() => '?').join(', ')}))
+            AND (f.fails = 0 OR f.last_error_at IS NULL OR f.last_error_at < ?)
+          ORDER BY f.last_monthly, i.code`,
+        div10Since,
+        div10Since,
+        yearAgo,
+        ...REF_ETF_IDS,
+        since,
+      )
+      .map((r) => r.id)
+  }
   missingMonthly(now = new Date()): InstrumentId[] {
     // 取得に失敗し続ける銘柄を毎日取りに行かない: 直近 7 日に失敗していれば見送る
     const since = new Date(now.getTime() - 7 * 86400_000).toISOString()

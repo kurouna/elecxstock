@@ -1,6 +1,7 @@
 // 取得ジョブ（§3.2）: 永続化されたキュー（FR-F1）、レート制御（F2）、失敗の分類とバックオフ（F3）、
 // 進捗の通知（F4）、表示中の銘柄を先に（F8）、日々の更新方式（F9）、分割の検知と取り直し（FR-D3, S11）。
 import { isExternal } from '@shared/markets'
+import { MONTHLY_PER_DAY } from '@shared/pace'
 import type { InstrumentId, InstrumentKind, JobKind, JobProgress, JstDate } from '@shared/types'
 import {
   addDays,
@@ -38,6 +39,8 @@ export interface JobsHost {
   userCodes: () => string[]
   /** ウォッチリストと保有の銘柄（取得の順位を上げる。FR-F8） */
   listed: () => Set<InstrumentId>
+  /** 10 年分の配当を入れた版の日付（これより前に取った月次系列は古い。FR-D10。空なら判断しない） */
+  div10Since?: () => string
   emitProgress: (p: JobProgress) => void
   emitData: (ids: InstrumentId[]) => void
   emitProvider: (s: { offline: boolean; paused: boolean; message?: string }) => void
@@ -468,7 +471,12 @@ export class JobRunner {
       const big = this.h.repo.db.get(
         `SELECT 1 FROM jobs WHERE kind IN ('initial','reset') AND status NOT IN ('done','failed','cancelled') LIMIT 1`,
       )
-      const months = big ? [] : this.h.repo.missingMonthly().map((id) => `M:${id}`)
+      // 古い月次系列も 1 日 MONTHLY_PER_DAY 銘柄まで古い順に取り直す（FR-D10）
+      const months = big
+        ? []
+        : [...this.h.repo.missingMonthly(), ...this.h.repo.staleMonthly(this.h.div10Since?.() ?? '').slice(0, MONTHLY_PER_DAY)].map(
+            (id) => `M:${id}`,
+          )
       return [...q, 'X', ...months]
     }
     // 初回: 気配 → 日足（全期間）→ 指標 → 月次系列（低い優先度、FR-D7）

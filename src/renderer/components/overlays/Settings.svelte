@@ -264,6 +264,12 @@ async function setRetention(years: number) {
   if (years > cur0) toast(t('ret.extended', { n: years }))
   app.status = await rpc('data.status', {})
 }
+/** 古い月次系列をまとめて取り直す（FR-D10）。古い銘柄が無ければ何もしない */
+async function refetchMonthly(n: number) {
+  if (!n) return
+  const id = await rpc('jobs.start', { kind: 'monthly' })
+  if (id) toast(t('set.monthlyStarted', { n: n.toLocaleString() }))
+}
 /** 下の段の案内（探している間は全部の操作） */
 const hints = $derived(searching ? { toggle: true, value: true, reset: true } : footHints(cur))
 const est = $derived(retentionEstimate(app.status?.dbBytes ?? 0, s.retentionYears, pend.retentionYears ?? s.retentionYears))
@@ -453,6 +459,10 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
     {:else if row.id === 'universe'}
       <button type="button" class="btn" data-primary onclick={() => rpc('jobs.start', { kind: 'universe' })}>{t('act.universe')}</button>
       <button type="button" class="btn" onclick={importJpx}>{t('set.importJpx')}</button>
+    {:else if row.id === 'monthlyRefetch'}
+      {@const n = app.status?.monthlyStale ?? 0}
+      <span class="note" data-testid="set-monthly">{n ? t('set.monthlyStale', { n: n.toLocaleString(), m: fetchMinutes(n) }) : t('set.monthlyFresh')}</span>
+      <button type="button" class="btn" data-primary aria-disabled={!n || undefined} onclick={() => void refetchMonthly(n)}>{t('set.monthlyRefetchBtn')}</button>
     {:else if row.id === 'userData'}
       <button type="button" class="btn" data-primary onclick={exportUser}>{t('set.exportUser')}</button>
       <button type="button" class="btn" onclick={importUser}>{t('set.importUser')}</button>

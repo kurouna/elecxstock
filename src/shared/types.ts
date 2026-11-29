@@ -428,6 +428,8 @@ export interface DataStatus {
   provider: string
   offline: boolean
   universeUpdated: string | null
+  /** 古い月次系列の銘柄の数（FR-D10。取り直しの対象） */
+  monthlyStale: number
 }
 export interface RetentionPlan {
   years: number

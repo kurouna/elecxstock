@@ -84,6 +84,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
   R('data', 'status', 'status', 'stats'),
   R('data', 'storage', 'retention', 'retention', { setting: 'retentionYears', desc: 'set.retentionDesc', alias: 'set.retentionAlias' }),
   R('data', 'symbols', 'universe', 'buttons', { desc: 'set.universeDesc', alias: 'set.universeAlias' }),
+  // 古い月次系列（月足の長期系列と 10 年分の配当）をまとめて取り直す（FR-D10。消さずに取り直す。危険な操作ではない）
+  R('data', 'symbols', 'monthlyRefetch', 'buttons', { desc: 'set.monthlyRefetchDesc', alias: 'set.monthlyRefetchAlias' }),
   R('data', 'symbols', 'userInstruments', 'chips', {
     setting: 'userInstruments',
     noReset: true,

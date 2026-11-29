@@ -396,6 +396,9 @@ test.describe('設定の見た目の回帰（FR-KB11, FR-NW2）', () => {
     await expect(cells).toHaveCount(4)
     expect(await lines(dlg.locator('.stats .k'))).toEqual([1, 1, 1, 1])
     expect(await dlg.locator('.stats b').evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth).length)).toBe(0)
+    // 月次系列の取り直し（FR-D10）: 古い銘柄の数と所要時間。スタブは取ったばかりなので、そろっていてボタンは押せない
+    await expect(dlg.getByTestId('set-monthly')).toHaveText('すべてそろっている')
+    await expect(dlg.locator('[data-row="monthlyRefetch"] button.btn')).toHaveAttribute('aria-disabled', 'true')
 
     // ニュース: スイッチ（オン／オフの文字とつまみ）・配信元・名前・分類・状態が 1 行の中
     await keys(page, 'ArrowDown', 'ArrowDown')

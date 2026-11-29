@@ -189,6 +189,8 @@ export const DIALOGS_JA = {
   'set.retentionAlias': '容量,期間,年',
   'set.universeDesc': 'JPX の上場銘柄一覧',
   'set.universeAlias': 'JPX,上場銘柄',
+  'set.monthlyRefetchDesc': '月足の長期系列と 10 年分の配当。古い版で取った・1 年以上経った銘柄だけを、消さずに取り直します',
+  'set.monthlyRefetchAlias': '月次系列,月足,配当,10 年,取り直し',
   'set.userInstrumentsAlias': 'スタンダード,グロース,ETF',
   'set.userDataDesc': '★・ウォッチリスト・スクリーニング条件・レイアウト・保有・アラート・設定を 1 つの JSON で書き出し・取り込み',
   'set.userDataAlias': 'エクスポート,インポート,書き出し,取り込み,バックアップ',
@@ -491,6 +493,9 @@ export const DIALOGS_EN: Record<DialogKey, string> = {
   'set.retentionAlias': 'storage,period,years',
   'set.universeDesc': 'JPX listed-issues file',
   'set.universeAlias': 'JPX,listed issues',
+  'set.monthlyRefetchDesc':
+    'Long monthly bars and 10 years of dividends. Refetches only symbols fetched by an older version or over a year ago, without deleting',
+  'set.monthlyRefetchAlias': 'monthly,dividends,10 years,refetch',
   'set.userInstrumentsAlias': 'standard,growth,ETF',
   'set.userDataDesc': 'Favorites, watchlists, screens, layouts, holdings, alerts and settings in one JSON',
   'set.userDataAlias': 'export,import,backup',
