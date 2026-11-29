@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<title>elecxstock — 評価額の幅と、持った期間ごとの結果（モック）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* アプリの app.css と同じトークン（ダーク・ライト）。配当シミュレータの --sim-* は simulator.html と同じ */
+:root {
+  --bg: #0b0d10; --panel: #101318; --panel-2: #151920; --panel-3: #1b2029;
+  --line: #20262f; --line-soft: #161a20; --line-strong: #2d3540;
+  --text: #dfe4ea; --text-2: #a3adb9; --text-3: #8b95a2; --focus: #7aa7ff;
+  --up: #ff6b70; --down: #5aa2ee; --flat: #a3adb9; --warn: #d9a400; --gold: #e3b341;
+  --chart-grid: #161a20; --chart-cross: #55606d;
+  --fs-0: 10px; --fs-1: 11px; --fs-2: 12px; --fs-3: 13px; --fs-4: 16px; --fs-5: 20px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --radius: 2px;
+  --font: "Noto Sans JP", system-ui, sans-serif; --mono: "Noto Sans Mono", ui-monospace, monospace;
+  --sim-band: 0.20; --sim-glow: 0.12; --sim-bar: #4a5666;
+  /* 評価額の幅（新しい）: 面は中立の灰青。配当の帯（金）と重ねても取り違えない */
+  --val: #8fa3bf; --val-fill: 0.28;
+  /* 持った期間ごとの結果（新しい）: 棒は中立。TOPIX の印は文字の色 */
+  --hr-bar: #3c4756; --hr-mid: #dfe4ea; --hr-topix: #a3adb9;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #e9ecf0; --panel: #ffffff; --panel-2: #f5f7fa; --panel-3: #eceff3;
+  --line: #d6dbe1; --line-soft: #e6e9ee; --line-strong: #c3cad3;
+  --text: #1a1f26; --text-2: #4a5562; --text-3: #5d6875; --focus: #2f6fe0;
+  --up: #c62f37; --down: #1a62b0; --flat: #4a5562; --warn: #9a6b00; --gold: #8f6700;
+  --chart-grid: #eef1f4; --chart-cross: #8a95a3;
+  --sim-band: 0.16; --sim-glow: 0; --sim-bar: #b4bcc7;
+  --val: #4f6788; --val-fill: 0.18;
+  --hr-bar: #c9d0d9; --hr-mid: #1a1f26; --hr-topix: #4a5562;
+  color-scheme: light;
+}
+:root[data-candle="us"] { --up: #3cc488; --down: #ff6b70; }
+:root[data-theme="light"][data-candle="us"] { --up: #18804f; --down: #d9363e; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 var(--fs-2)/1.5 var(--font); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.up { color: var(--up); } .down { color: var(--down); } .gold { color: var(--gold); } .mute { color: var(--text-3); }
+.ii { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 8px; color: var(--text-3); cursor: help; font-style: normal; flex: none; }
+kbd { font: 500 var(--fs-0) var(--mono); color: var(--text-3); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 0 4px; line-height: 14px; white-space: nowrap; }
+
+/* モックの操作の帯（アプリには無い） */
+.bar { display: flex; gap: 6px 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.bar b { font-weight: 600; margin-right: 6px; }
+.bar .lbl { color: var(--text-3); font-size: var(--fs-1); }
+.bar button { background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 8px; font: inherit; cursor: pointer; }
+.bar button[aria-pressed="true"] { color: var(--text); border-color: var(--focus); }
+.bar .sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
+.bar .fict { margin-left: auto; color: var(--warn); font-size: var(--fs-1); }
+.bar [hidden] { display: none; }
+.stage { padding: 16px; display: flex; justify-content: center; }
+.help { max-width: 1480px; margin: 0 auto 24px; padding: 0 16px; color: var(--text-3); font-size: var(--fs-1); line-height: 1.7; }
+.help b { color: var(--text-2); font-weight: 500; }
+
+/* ペインの枠 */
+.pane { container-type: inline-size; width: var(--w, 1480px); height: var(--h, 900px); background: var(--panel); border: 1px solid var(--focus); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.ph { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--panel-2); color: var(--text-2); flex: none; white-space: nowrap; overflow: hidden; }
+.ph .link { width: 14px; height: 14px; border-radius: 3px; background: #2fae74; color: #000; font-size: 9px; display: grid; place-items: center; font-weight: 700; flex: none; }
+.ph .title { color: var(--text); font-weight: 500; }
+.ph .asof { margin-left: auto; color: var(--text-3); font-size: var(--fs-1); }
+.sub { display: flex; align-items: center; gap: 4px 14px; padding: 0 12px 0 6px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; flex-wrap: wrap; }
+.nav { display: inline-flex; gap: 2px; align-self: stretch; }
+.nav span { padding: 0 12px; line-height: 34px; color: var(--text-3); }
+.nav span.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--focus); }
+.say { font-size: var(--fs-3); color: var(--text-2); padding: 4px 0; flex: 1 1 340px; }
+.tok { border-bottom: 1px dashed var(--line-strong); color: var(--text); font-weight: 500; padding: 0 1px; }
+.body { flex: 1; overflow: auto; container-type: inline-size; background: var(--bg); padding: 6px; }
+.disclaim { flex: none; display: flex; gap: 8px; padding: 3px 10px; font-size: var(--fs-1); color: var(--text-3); border-top: 1px solid var(--line); background: var(--panel-2); }
+.disclaim::before { content: "ⓘ"; }
+.disclaim b { font-weight: 500; color: var(--text-2); }
+
+/* 配当シミュレータのカード */
+.grid { display: grid; gap: 6px; grid-template-columns: 1fr; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; position: relative; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.card.focus { border-color: var(--focus); }
+.card.new { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--focus) 55%, transparent); }
+.card h3 { margin: 0; font-size: var(--fs-2); font-weight: 500; color: var(--text-2); display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-height: 20px; }
+.card h3 .sub2 { font-weight: 400; color: var(--text-3); font-size: var(--fs-1); }
+.card h3 .right { margin-left: auto; display: flex; gap: 4px 12px; align-items: center; flex-wrap: wrap; font-size: var(--fs-1); color: var(--text-2); font-weight: 400; }
+.newtag { font-size: 9px; color: var(--focus); border: 1px solid color-mix(in srgb, var(--focus) 50%, transparent); border-radius: var(--radius); padding: 0 4px; line-height: 13px; }
+.sw { width: 10px; height: 8px; border-radius: 1px; display: inline-block; margin-right: 4px; vertical-align: 0; }
+.ln { width: 14px; height: 0; border-top: 2px solid; display: inline-block; margin-right: 4px; vertical-align: 3px; }
+.ln.dash { border-top-style: dashed; }
+
+.sim { grid-template-areas: "hero" "fy" "val" "cal" "sens" "basis"; }
+.sim.one { grid-template-areas: "hero" "fy" "val" "cal" "basis"; }
+@container (min-width: 760px) {
+  .sim { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "hero hero fy fy fy fy" "val val val val val val" "cal cal cal sens sens sens" "basis basis basis basis basis basis"; grid-template-rows: minmax(260px, auto) auto auto auto; }
+  .sim.one { grid-template-areas: "hero hero fy fy fy fy" "val val val val val val" "cal cal cal basis basis basis"; }
+}
+@container (min-width: 1180px) {
+  .sim { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "hero hero hero hero fy fy fy fy fy fy fy fy" "cal cal cal cal fy fy fy fy fy fy fy fy" "sens sens sens sens val val val val val val val val" "basis basis basis basis basis basis basis basis basis basis basis basis"; grid-template-rows: minmax(240px, auto) minmax(220px, 1fr) minmax(300px, auto) auto; }
+  .sim.one { grid-template-areas: "hero hero hero hero fy fy fy fy fy fy fy fy" "cal cal cal cal fy fy fy fy fy fy fy fy" "cal cal cal cal val val val val val val val val" "basis basis basis basis basis basis basis basis basis basis basis basis"; }
+}
+.c-hero { grid-area: hero; } .c-fy { grid-area: fy; } .c-val { grid-area: val; } .c-cal { grid-area: cal; } .c-sens { grid-area: sens; } .c-basis { grid-area: basis; }
+.c-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--gold) calc(var(--sim-glow) * 100%), transparent), transparent 62%); }
+.big { font-size: clamp(30px, 6cqi, 42px); font-weight: 600; line-height: 1.05; }
+@container (min-width: 1180px) { .big { font-size: clamp(32px, 2.8cqi, 42px); } }
+.big small { font-size: .42em; font-weight: 500; color: var(--text-2); margin-left: 4px; }
+.kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.kpi div { padding: 5px 0; border-top: 1px solid var(--line-soft); font-size: var(--fs-1); }
+.kpi dt { color: var(--text-3); } .kpi dd { margin: 0; font: 500 var(--fs-3) var(--mono); }
+.chart { position: relative; flex: 1 1 auto; min-height: 190px; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ax { fill: var(--text-3); font: 400 var(--fs-0) var(--mono); }
+.ax.mid { text-anchor: middle; } .ax.end { text-anchor: end; }
+.gridln { stroke: var(--chart-grid); }
+.cross { stroke: var(--chart-cross); stroke-dasharray: 2 2; }
+.tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 3px; padding: 6px 8px; font-size: var(--fs-1); white-space: nowrap; z-index: 3; line-height: 1.6; }
+.tip b { font: 600 var(--fs-1) var(--mono); }
+.note { font-size: var(--fs-1); color: var(--text-3); }
+
+/* 評価額の幅（新しい） */
+.vhead { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.vhead .yr { color: var(--text-2); font-size: var(--fs-3); }
+.vhead .lo { font: 600 var(--fs-5) var(--mono); }
+.vhead .lo .rel { font-size: var(--fs-2); font-weight: 500; margin-left: 4px; }
+.vhead .hi { font: 600 var(--fs-4) var(--mono); color: var(--text-2); }
+.vhead .rv { font-size: var(--fs-2); color: var(--text-2); }
+.vhead .rv b { font: 500 var(--fs-3) var(--mono); color: var(--gold); }
+.vhead .cap { font-size: var(--fs-1); color: var(--focus); border: 1px solid color-mix(in srgb, var(--focus) 50%, transparent); border-radius: var(--radius); padding: 0 6px; }
+.vband { fill: var(--val); fill-opacity: var(--val-fill); }
+.vmid { stroke: var(--val); stroke-width: 2; fill: none; }
+.vbase { stroke: var(--text-2); stroke-dasharray: 4 3; }
+.vlab { fill: var(--text-2); font: 400 var(--fs-0) var(--mono); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.vout { fill: var(--panel-3); opacity: .55; }
+.drop { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font-size: var(--fs-2); color: var(--text-2); border-top: 1px solid var(--line-soft); padding-top: 6px; }
+.drop .k { color: var(--text); font-weight: 500; display: inline-flex; gap: 5px; align-items: center; }
+.drop b { font: 600 var(--fs-3) var(--mono); color: var(--text); }
+.drop .back b { color: var(--gold); }
+.nodraw { flex: 1; min-height: 120px; display: grid; place-items: center; text-align: center; color: var(--text-3); border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 12px; }
+
+/* 配当の図（既存のものを簡単に） */
+.cumf { fill: color-mix(in srgb, var(--gold) 30%, transparent); stroke: var(--gold); stroke-width: 1; }
+.dband { fill: var(--gold); fill-opacity: var(--sim-band); }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; height: 120px; }
+.months i { display: block; background: var(--gold); opacity: .75; border-radius: 1px 1px 0 0; }
+.months span { text-align: center; font-size: var(--fs-0); color: var(--text-3); }
+.sens { margin: 0; padding: 0; list-style: none; font-size: var(--fs-1); }
+.sens li { display: flex; justify-content: space-between; padding: 3px 0; border-top: 1px solid var(--line-soft); }
+.notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-1); color: var(--text-2); }
+.notes li { padding-left: 8px; border-left: 3px solid var(--line-strong); }
+.notes li.warn { border-left-color: var(--warn); color: var(--warn); }
+.notes li.new { border-left-color: var(--focus); }
+.notes li.new::after { content: " 新"; font-size: 9px; color: var(--focus); }
+
+/* 銘柄情報（今の見た目をなぞる） */
+.ibody { flex: 1; overflow: auto; padding: 8px 10px 12px; display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
+.icard { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 8px 10px 10px; min-width: 0; }
+.icard.new { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--focus) 55%, transparent); }
+.icard > h5 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: var(--fs-2); font-weight: 700; flex-wrap: wrap; }
+.icard > h5 .grow { flex: 1; }
+.icard > h5 .muted { font-weight: 400; font-size: var(--fs-1); color: var(--text-3); }
+.ihero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ihero .p { font: 600 26px/1 var(--mono); }
+.ihero .ch { font: 600 var(--fs-4) var(--mono); }
+.ihero .s { width: 100%; font-size: var(--fs-1); color: var(--text-3); }
+.rt { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: var(--fs-1); }
+.rt th { white-space: nowrap; font-weight: 400; color: var(--text-3); text-align: right; padding: 1px 4px; }
+.rt th:first-child, .rt td:first-child { text-align: left; color: var(--text-3); padding-left: 0; font-family: var(--font); font-weight: 400; }
+.rt td { text-align: right; font: 600 var(--fs-2) var(--mono); padding: 3px 4px; border-top: 1px solid var(--line-soft); }
+.kv { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-2); }
+.kv:last-child { border-bottom: 0; }
+.kv > span:first-child { color: var(--text-3); font-size: var(--fs-1); }
+.kv > span:last-child { font-family: var(--mono); }
+.cw { container: cards / inline-size; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+@container cards (min-width: 660px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "tech held" "tech al" "hr hr"; }
+  .cards.noheld { grid-template-areas: "tech al" "hr hr"; }
+  .c-tech { grid-area: tech; } .c-held { grid-area: held; } .c-al { grid-area: al; } .c-hr { grid-area: hr; }
+}
+
+/* 持った期間ごとの結果（新しい） */
+.c-hr { container: hr / inline-size; }
+.hrh { font-size: var(--fs-1); color: var(--text-3); margin: -2px 0 6px; display: flex; gap: 4px 10px; flex-wrap: wrap; }
+.hrh .only { color: var(--text-2); }
+.hrt { display: grid; grid-template-columns: 116px 92px 74px minmax(0, 1fr); column-gap: 10px; align-items: center; font-size: var(--fs-1); }
+.hrt > .th { color: var(--text-3); text-align: right; padding-bottom: 2px; line-height: 1.3; align-self: end; }
+.hrt > .th:first-child, .hrt > .th.l { text-align: left; }
+.hrt > .c { border-top: 1px solid var(--line-soft); padding: 4px 0; min-height: 36px; display: flex; flex-direction: column; justify-content: center; }
+.hrt .per { color: var(--text-2); }
+.hrt .per small { display: block; font-size: var(--fs-0); color: var(--text-3); font-family: var(--mono); white-space: nowrap; }
+.hrt .ref { font-size: 9px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); border-radius: var(--radius); padding: 0 3px; margin-left: 4px; vertical-align: 1px; }
+.hrt > .c.r { flex-direction: row; justify-content: flex-end; align-items: center; }
+.hrt .r { text-align: right; font: 600 var(--fs-2) var(--mono); white-space: nowrap; }
+.hrt .r.dim { color: var(--text-3); font-weight: 400; }
+.hrt .r small { font-size: var(--fs-0); color: var(--text-3); font-weight: 400; margin-left: 1px; }
+.hrbar { position: relative; height: 22px; }
+.hrbar svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hrbar .rng { fill: var(--hr-bar); }
+.hrbar .mid { stroke: var(--hr-mid); stroke-width: 2; }
+.hrbar .zero { stroke: var(--text-3); stroke-dasharray: 2 2; }
+.hrbar .tpx { fill: var(--hr-topix); }
+.hrbar .lab { fill: var(--text-3); font: 400 var(--fs-0) var(--mono); }
+.hrtxt { display: none; text-align: right; font: 500 var(--fs-1) var(--mono); color: var(--text-2); white-space: nowrap; }
+@container hr (max-width: 419px) {
+  .hrt { grid-template-columns: 52px 64px 66px minmax(0, 1fr); column-gap: 6px; }
+  .hrt .per small { display: none; }
+  .hrbar { display: none; } .hrtxt { display: block; }
+  .hrlg { display: none; }
+}
+.hrlg { display: flex; gap: 4px 12px; flex-wrap: wrap; font-size: var(--fs-0); color: var(--text-3); margin-top: 4px; }
+.hrlg i { display: inline-block; vertical-align: -1px; margin-right: 4px; }
+.worst { margin-top: 6px; font-size: var(--fs-1); color: var(--text-2); border-top: 1px solid var(--line-soft); padding-top: 5px; }
+.worst b { font: 600 var(--fs-2) var(--mono); }
+.hrnone { font-size: var(--fs-1); color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <b>評価額の幅・持った期間ごとの結果</b>
+  <span class="lbl">画面</span>
+  <button data-k="view" data-v="sim">A 配当シミュレータ「これから」</button>
+  <button data-k="view" data-v="info">B 銘柄情報</button>
+  <span class="sep"></span>
+  <span class="lbl">幅</span>
+  <span data-for="sim"><button data-k="size" data-v="S">S</button> <button data-k="size" data-v="M">M</button> <button data-k="size" data-v="L">L</button></span>
+  <span data-for="info"><button data-k="isize" data-v="XS">XS</button> <button data-k="isize" data-v="S">S</button> <button data-k="isize" data-v="M">M</button> <button data-k="isize" data-v="L">L</button></span>
+  <span class="sep"></span>
+  <span data-for="sim">
+    <span class="lbl">対象</span>
+    <button data-k="scope" data-v="group">群</button> <button data-k="scope" data-v="one">1 銘柄</button> <button data-k="scope" data-v="held">保有</button>
+    <span class="lbl">期間</span>
+    <button data-k="h" data-v="5">5</button> <button data-k="h" data-v="10">10</button> <button data-k="h" data-v="20">20</button> <button data-k="h" data-v="30">30 年</button>
+    <span class="lbl">引ける年</span>
+    <button data-k="state" data-v="ok">9 年</button> <button data-k="state" data-v="short">3 年（描かない）</button>
+  </span>
+  <span data-for="info">
+    <span class="lbl">例</span>
+    <button data-k="ex" data-v="1">8058</button> <button data-k="ex" data-v="2">8951 REIT</button> <button data-k="ex" data-v="3">9434 記録 4 年</button> <button data-k="ex" data-v="4">1605 上場 12 か月未満</button>
+  </span>
+  <span class="sep"></span>
+  <button data-k="light" data-v="1">ライト</button>
+  <button data-k="us" data-v="1">米国式の色</button>
+  <span class="fict">値はすべて架空（種つきの乱数）</span>
+</div>
+<div class="stage"><div class="pane" id="pane"></div></div>
+<div class="help" id="help"></div>
+
+<script>
+// ---------------------------------------------------------------- 状態（ハッシュ）
+const DEF = { view: 'sim', size: 'L', isize: 'M', scope: 'group', h: '20', state: 'ok', ex: '1', light: '', us: '', cross: '' }
+const st = { ...DEF }
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1))
+  for (const k of Object.keys(DEF)) if (p.has(k)) st[k] = p.get(k) === '' ? '1' : p.get(k)
+}
+function writeHash() {
+  const p = []
+  for (const k of Object.keys(DEF)) if (st[k] !== DEF[k] && k !== 'cross') p.push(st[k] === '1' && ['light', 'us'].includes(k) ? k : `${k}=${st[k]}`)
+  history.replaceState(null, '', p.length ? `#${p.join('&')}` : location.pathname)
+}
+
+// ---------------------------------------------------------------- 書式（アプリの yen・pct と同じ）
+const yen = (v, sign = false) => {
+  if (v == null || !Number.isFinite(v)) return '—'
+  const s = sign ? (v > 0 ? '+' : v < 0 ? '−' : '±') : v < 0 ? '−' : ''
+  const a = Math.abs(v)
+  if (a >= 1e8) return `${s}${(a / 1e8).toFixed(2)}億`
+  if (a >= 1e4) return `${s}${(a / 1e4).toFixed(a >= 1e6 ? 1 : 2)}万`
+  return `${s}${Math.round(a).toLocaleString('ja-JP')}`
+}
+const pct = (v, d = 1, sign = true) => {
+  if (v == null || !Number.isFinite(v)) return '—'
+  if (Number((Math.abs(v) * 100).toFixed(d)) === 0) v = 0
+  const s = sign ? (v > 0 ? '+' : v < 0 ? '−' : '±') : v < 0 ? '−' : ''
+  return `${s}${Math.abs(v * 100).toFixed(d)}%`
+}
+const cls = (v) => (v > 5e-4 ? 'up' : v < -5e-4 ? 'down' : '')
+
+// ---------------------------------------------------------------- 種つきの乱数（mulberry32。アプリの seededRng と同じ）
+function rng(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()) }
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y); const k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2 }
+const q = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))]
+
+// ---------------------------------------------------------------- 架空の市場（暦年の前年比）
+// 年の値は乱数。2008 年だけ大きな下げにしてある（下落シナリオの説明のため。実際の値ではない）
+const Y0 = 2001, Y1 = 2025
+const mkt = (() => {
+  const r = rng(7); const m = {}
+  for (let y = Y0; y <= Y1; y++) m[y] = Math.exp(0.04 + 0.13 * gauss(r))
+  m[2008] = 0.58; m[2020] = 0.9; m[2018] = 0.86
+  return m
+})()
+// TOPIX 連動 ETF の暦年の前年比（下落シナリオの年を選ぶ）
+const topixYear = Object.entries(mkt).reduce((a, [y, v]) => (v < a.v ? { y: Number(y), v } : a), { y: 0, v: 9 })
+
+// 配当シミュレータの銘柄（名前とコードだけ実在。値は架空）
+const NAMES = [
+  ['8058', '三菱商事', '卸売'], ['8001', '伊藤忠商事', '卸売'], ['8316', '三井住友FG', '金融'], ['8306', '三菱UFJ FG', '金融'],
+  ['9433', 'KDDI', '情報通信'], ['9432', '日本電信電話', '情報通信'], ['2914', '日本たばこ産業', '食品'], ['4502', '武田薬品工業', '医薬品'],
+  ['5108', 'ブリヂストン', '自動車'], ['7203', 'トヨタ自動車', '自動車'], ['8766', '東京海上HD', '金融'], ['1928', '積水ハウス', '建設'],
+  ['5020', 'ENEOS HD', 'エネルギー'], ['8591', 'オリックス', '金融'], ['4063', '信越化学工業', '素材'], ['6301', '小松製作所', '機械'],
+  ['8951', '日本ビルファンド投資法人', 'REIT'], ['8952', 'ジャパンリアルエステイト投資法人', 'REIT'],
+]
+const STOCKS = NAMES.map(([code, name, s17], i) => {
+  const r = rng(100 + i)
+  const beta = 0.6 + 0.7 * r()
+  const price = Math.round(800 + 6000 * r())
+  const yld = 0.025 + 0.025 * r()
+  const from = r() < 0.2 ? 2008 + Math.floor(r() * 8) : Y0 // 途中で上場した銘柄（その年より前は 17 業種の中央値で埋める）
+  const drift = 0.03 * gauss(r) // 銘柄ごとの勢い（銘柄ごとに除く）
+  const px = {}, dv = {}
+  for (let y = Y0; y <= Y1; y++) {
+    if (y < from) continue
+    px[y] = Math.pow(mkt[y], beta) * Math.exp(drift + 0.22 * gauss(r))
+    // 配当は株価より 1 年遅れて動く（2009 年に減る）
+    const lag = mkt[y - 1] ?? 1
+    dv[y] = Math.exp(0.05 + 0.04 * gauss(r)) * (lag < 0.75 ? 0.82 : 1)
+  }
+  return { id: `JP:${code}`, code, name, s17, price, d0: Math.round(price * yld), px, dv, from }
+})
+
+// ---------------------------------------------------------------- A の計算（設計 2.2〜2.3）
+const NET = 1 - 0.20315
+const DRAWS = 1000
+function simulateA() {
+  const one = st.scope === 'one'
+  const held = st.scope === 'held'
+  const xs = one ? [STOCKS[0]] : held ? STOCKS.slice(0, 7) : STOCKS
+  const H = Number(st.h)
+  const w = 1 / xs.length
+  const shares = xs.map((s, i) => (held ? [100, 200, 100, 300, 100, 1000, 100][i] : (3_000_000 * w) / s.price))
+  const value0 = xs.reduce((a, s, i) => a + shares[i] * s.price, 0)
+  // 保有のときの元本は今の評価額（設計 2.4）
+  const amount = held ? value0 : 3_000_000
+  const y1 = xs.reduce((a, s, i) => a + shares[i] * s.d0 * NET, 0)
+  const drawYears = st.state === 'short' ? [2023, 2024, 2025] : [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+  // 前年比（無ければ 17 業種の中央値 → 市場全体の中央値）
+  const fill = (key, y, s) => {
+    if (s[key][y] != null) return s[key][y]
+    const same = STOCKS.filter((o) => o.s17 === s.s17 && o[key][y] != null).map((o) => o[key][y])
+    if (same.length) return median(same)
+    return median(STOCKS.filter((o) => o[key][y] != null).map((o) => o[key][y]))
+  }
+  const pxR = drawYears.map((y) => xs.map((s) => fill('px', y, s)))
+  const dvR = drawYears.map((y) => xs.map((s) => fill('dv', y, s)))
+  // 株価の伸びは銘柄ごとに除く（その銘柄の対数の平均）
+  const muP = xs.map((_, i) => Math.exp(pxR.reduce((a, row) => a + Math.log(row[i]), 0) / pxR.length))
+  // 配当の伸びは全期間・全銘柄の平均（既存の bandOf と同じ）
+  let ls = 0
+  for (const row of dvR) for (const v of row) ls += Math.log(v)
+  const muD = Math.exp(ls / (dvR.length * xs.length))
+  const shown = Math.min(H, 10)
+  const can = drawYears.length >= 6
+  const next = rng(4242)
+  const dvals = Array.from({ length: H }, () => new Float64Array(DRAWS))
+  const dcums = Array.from({ length: H }, () => new Float64Array(DRAWS))
+  const vpx = Array.from({ length: shown }, () => new Float64Array(DRAWS))
+  const mP = new Float64Array(xs.length), mD = new Float64Array(xs.length)
+  for (let k = 0; k < DRAWS; k++) {
+    mP.fill(1); mD.fill(1)
+    let cum = 0
+    for (let t = 0; t < H; t++) {
+      const j = Math.floor(next() * drawYears.length)
+      let v = 0, p = 0
+      for (let i = 0; i < xs.length; i++) {
+        mD[i] *= dvR[j][i] / muD
+        mP[i] *= pxR[j][i] / muP[i]
+        v += shares[i] * xs[i].d0 * NET * mD[i]
+        p += shares[i] * xs[i].price * mP[i]
+      }
+      cum += v
+      dvals[t][k] = v; dcums[t][k] = cum
+      if (t < shown) vpx[t][k] = p
+    }
+  }
+  // 配当の帯（50% 点を横ばいの線にそろえる）
+  const years = [], dband = { p10: [], p90: [], c10: [], c50: [], c90: [] }
+  const sc = []
+  for (let t = 0; t < H; t++) {
+    const line = y1, lineCum = y1 * (t + 1)
+    years.push({ year: t + 1, value: line, cum: lineCum })
+    const v = [...dvals[t]].sort((a, b) => a - b), c = [...dcums[t]].sort((a, b) => a - b)
+    const sv = line / q(v, 0.5), s = lineCum / q(c, 0.5)
+    sc.push(s)
+    dband.p10.push(q(v, 0.1) * sv); dband.p90.push(q(v, 0.9) * sv)
+    dband.c10.push(q(c, 0.1) * s); dband.c50.push(q(c, 0.5) * s); dband.c90.push(q(c, 0.9) * s)
+  }
+  // 評価額の幅（評価額 + 受け取った配当。配当は配当の帯と同じ倍率に合わせる）
+  let value = null
+  if (can) {
+    value = { p10: [], p50: [], p90: [], recv50: [], below: [], years: drawYears.length, shown }
+    for (let t = 0; t < shown; t++) {
+      const tot = new Float64Array(DRAWS), rc = new Float64Array(DRAWS)
+      // 株価の分の 50% 点を今の評価額に合わせ直す。銘柄ごとに対数の伸びを除いても、足した値（群）の真ん中は
+      // 銘柄のばらつきの分だけ上へずれる（対数正規の和）。1 銘柄でも群でも、真ん中を今の株価にそろえる（設計 2.2 の 4）
+      const sp = value0 / q([...vpx[t]].sort((a, b) => a - b), 0.5)
+      let below = 0
+      for (let k = 0; k < DRAWS; k++) {
+        rc[k] = dcums[t][k] * sc[t]
+        tot[k] = vpx[t][k] * sp + rc[k]
+        if (tot[k] < amount) below++
+      }
+      tot.sort(); rc.sort()
+      value.p10.push(q(tot, 0.1)); value.p50.push(q(tot, 0.5)); value.p90.push(q(tot, 0.9))
+      value.recv50.push(q(rc, 0.5)); value.below.push(below)
+    }
+  }
+  // 下落シナリオ: TOPIX のいちばん悪い年を 1 年目に当てる（自分 → 17 業種 → 市場）
+  const dy = topixYear.y
+  const src = one ? (xs[0].px[dy] != null ? '実績' : '17 業種の中央値') : null
+  const dropV = xs.reduce((a, s, i) => a + shares[i] * s.price * fill('px', dy, s), 0)
+  let back = null
+  for (let t = 1; t <= H; t++) if (dropV + y1 * t >= amount) { back = t; break }
+  const drop = { year: dy, v: dropV, ratio: dropV / value0 - 1, back, src }
+  return { xs, one, held, H, amount, value0, y1, years, dband, value, drop, draw: drawYears.length }
+}
+
+// ---------------------------------------------------------------- A の画面
+let A = null
+let card = 'val'
+let fcross = -1
+const CARDS = () => (st.scope === 'one' ? ['hero', 'fy', 'val', 'cal', 'basis'] : ['hero', 'fy', 'val', 'cal', 'sens', 'basis'])
+const shownYear = () => Math.min(5, A.H) - 1 // 既定の年（0 始まり）
+
+function renderSim() {
+  A = simulateA()
+  const p = document.getElementById('pane')
+  const W = { S: 600, M: 1000, L: 1480 }[st.size]
+  p.style.setProperty('--w', `${W}px`); p.style.setProperty('--h', st.size === 'L' ? '920px' : '1500px')
+  const one = A.one
+  const title = A.held ? '保有' : one ? `1 銘柄 · ${A.xs[0].code} ${A.xs[0].name}` : `ウォッチリスト「高配当」· ${A.xs.length} 銘柄`
+  const lead = A.held ? `<span class="tok">保有</span>の<span class="tok">${A.xs.length} 銘柄</span>を持ち続けて` : `<span class="tok">300 万円</span>を<span class="tok">${one ? `${A.xs[0].code} ${A.xs[0].name}` : `${A.xs.length} 銘柄`}</span>${one ? '' : 'に<span class="tok">均等</span>'}に入れて`
+  const months = Array.from({ length: 12 }, (_, m) => (A.y1 * [0, 0, 0.32, 0, 0, 0.18, 0, 0, 0.34, 0, 0, 0.16][m]))
+  const mmax = Math.max(...months)
+  p.innerHTML = `
+  <div class="ph"><span class="link">2</span><span class="title">配当シミュレータ</span><span class="mute">${title}</span><span class="asof num">2026/11/13 終値</span></div>
+  <div class="sub"><div class="nav"><span>過去</span><span class="on">これから</span></div>
+    <div class="say">${lead}、配当を<span class="tok">受け取り</span>、<span class="tok">税引後</span>で、<span class="tok">横ばい</span>で<span class="tok">${A.H} 年</span>試算</div></div>
+  <div class="body"><div class="grid sim${one ? ' one' : ''}" id="grid">
+    <section class="card c-hero" data-card="hero"><h3>${A.held ? '保有を持ち続けたら' : '今 300 万円を入れたら'} <span class="sub2">→ 1 年目の配当（税引後）</span></h3>
+      <div class="big num gold">${yen(A.y1)}<small>円</small></div>
+      <dl class="kpi"><div><dt>${A.held ? '評価額に対する利回り' : '元本に対する利回り'}</dt><dd>${pct(A.y1 / A.amount, 2, false)}</dd></div><div><dt>${A.H} 年の累計</dt><dd>${yen(A.y1 * A.H)}</dd></div>
+      <div><dt>減配シナリオ（2023 年並みの減配）ⓘ</dt><dd>${yen(A.y1 * 0.93)} <span class="down">−7.0%</span></dd></div><div><dt>元本を回収</dt><dd>${Math.ceil(A.amount / A.y1)} 年目</dd></div></dl>
+    </section>
+    <section class="card c-fy" data-card="fy"><h3>年ごとの見込み <span class="sub2">税引後 · 横ばい</span><span class="right"><span><span class="sw" style="background:color-mix(in srgb,var(--gold) 30%,transparent);border:1px solid var(--gold)"></span>累計</span><span><span class="sw" style="background:var(--gold);opacity:var(--sim-band)"></span>帯（10〜90%）</span></span></h3>
+      <div class="chart" id="fy"></div></section>
+    <section class="card c-val new" data-card="val"><h3>評価額の幅 <span class="newtag">新</span> <span class="sub2">評価額 + 受け取った配当 · 株価は上げも下げも見込まない</span>
+      <span class="right"><span><span class="sw" style="background:var(--val);opacity:var(--val-fill);outline:1px solid var(--val)"></span>1,000 通りの 8 割</span><span><span class="ln" style="border-color:var(--val)"></span>真ん中</span><span><span class="ln dash" style="border-color:var(--text-2)"></span>${A.held ? '今の評価額' : '元本'}</span></span></h3>
+      <div class="vhead" id="vhead"></div>
+      ${A.value ? '<div class="chart" id="val"></div>' : `<div class="nodraw">引ける年が ${A.draw} 年しかないので、評価額の幅は出さない<br><span class="note">月次系列を取り直すと、10 年分の配当がそろい、幅を出せるようになります</span></div>`}
+      <div class="drop" id="drop"></div>
+    </section>
+    <section class="card c-cal" data-card="cal"><h3>月ごとの配当 <span class="sub2">権利確定月</span></h3>
+      <div class="months">${months.map((v) => `<i style="height:${mmax ? (v / mmax) * 100 : 0}%"></i>`).join('')}</div>
+      <div class="months" style="height:auto">${months.map((_, m) => `<span>${m + 1}</span>`).join('')}</div></section>
+    ${one ? '' : `<section class="card c-sens" data-card="sens"><h3>減配の感応度 <span class="sub2">その銘柄が無配になったら</span></h3><ul class="sens">${A.xs.slice(0, 6).map((s) => `<li><span>${s.code} ${s.name}</span><span class="num down">−${yen(s.d0 * NET * (3e6 / A.xs.length / s.price))}</span></li>`).join('')}</ul></section>`}
+    <section class="card c-basis" data-card="basis"><h3>前提</h3><ul class="notes">${notes().map((n) => `<li class="${n.c ?? ''}">${n.t}</li>`).join('')}</ul></section>
+  </div></div>
+  <div class="disclaim"><span><b>投資助言ではありません。</b>投資の判断はご自身の責任で行ってください。試算は過去の実績の機械的な延長で、将来の成果を示すものではありません。</span></div>`
+  if (fcross < 0 && st.cross) fcross = Number(st.cross) - 1
+  focusCard(card)
+  drawFy(); drawVal(); drawHead(); drawDrop()
+}
+function notes() {
+  const out = [
+    { t: '今の 1 株配当が続くとした試算（横ばい）' },
+    { t: `帯は、${A.draw} 年分の暦年の配当の動きを引き直したもの` },
+  ]
+  if (A.value) out.push({ t: `評価額の幅は、${A.value.years} 年分の暦年の株価と配当の動きを 1,000 通り引き直したもので、値上がりも値下がりも見込まない（真ん中は今の株価）`, c: 'new' })
+  out.push({ t: '配当は税引後、評価額は売るときの税を見ていない', c: 'new' })
+  out.push({ t: '配当は株価より遅れて動くので、同じ年の値を当てても、下げと減配が重なる年は少なく出る', c: 'new' })
+  out.push({ t: '今上場している銘柄の動きだけで引くので、倒産・上場廃止のような大きな下げは幅に入らない', c: 'warn new' })
+  if (A.draw < 10) out.push({ t: `引ける年が ${A.draw} 年しかなく、${topixYear.y} 年のような年は幅に入っていない。下落シナリオも合わせて見てください`, c: 'warn new' })
+  out.push({ t: '税: 20.315%（源泉徴収の概算）' })
+  return out
+}
+
+// 図の幾何（横は年の番号。c-fy は 1〜H、c-val は 1〜min(H, 10)）
+function geom(el, n) {
+  const w = el.clientWidth, h = el.clientHeight
+  const pad = { l: 8, r: 52, t: 10, b: 18 }
+  const iw = w - pad.l - pad.r
+  const slot = iw / n
+  return { w, h, pad, iw, ih: h - pad.t - pad.b, n, x: (i) => pad.l + slot * (i + 0.5), slot }
+}
+function ticks(lo, hi, k = 4) {
+  const span = hi - lo, raw = span / k, mag = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)
+  const out = []
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v)
+  return out
+}
+function drawFy() {
+  const el = document.getElementById('fy')
+  const g = geom(el, A.H)
+  const hi = Math.max(...A.dband.c90) * 1.08
+  const y = (v) => g.pad.t + g.ih * (1 - v / hi)
+  const tk = ticks(0, hi)
+  const steps = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${g.x(i) - g.slot / 2},${y(v)}L${g.x(i) + g.slot / 2},${y(v)}`).join('')
+  const area = `${steps(A.years.map((r) => r.cum))}L${g.x(A.H - 1) + g.slot / 2},${y(0)}L${g.x(0) - g.slot / 2},${y(0)}Z`
+  const band = `${steps(A.dband.c90)}${[...A.dband.c10].map((v, i) => [v, i]).reverse().map(([v, i]) => `L${g.x(i) + g.slot / 2},${y(v)}L${g.x(i) - g.slot / 2},${y(v)}`).join('')}Z`
+  const xt = A.H <= 10 ? A.years.map((_, i) => i) : A.years.map((_, i) => i).filter((i) => i === 0 || (i + 1) % 5 === 0)
+  const fc = fcross >= 0 ? Math.min(fcross, A.H - 1) : -1
+  el.innerHTML = `<svg viewBox="0 0 ${g.w} ${g.h}">
+    ${tk.map((v) => `<line class="gridln" x1="${g.pad.l}" x2="${g.w - g.pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${g.w - 4}" y="${y(v) + 3}" text-anchor="end">${yen(v)}</text>`).join('')}
+    <path class="cumf" d="${area}"/><path class="dband" d="${band}"/>
+    <line class="vbase" x1="${g.pad.l}" x2="${g.w - g.pad.r}" y1="${y(A.amount)}" y2="${y(A.amount)}" ${A.amount < hi ? '' : 'display="none"'}/>
+    ${xt.map((i) => `<text class="ax mid" x="${g.x(i)}" y="${g.h - 4}">${i + 1}</text>`).join('')}
+    ${fc >= 0 ? `<line class="cross" x1="${g.x(fc)}" x2="${g.x(fc)}" y1="${g.pad.t}" y2="${g.h - g.pad.b}"/>` : ''}
+  </svg>${fc >= 0 && card === 'fy' ? tipHtml(g, fc, `<div>${fc + 1} 年目</div><div>その年 <b>${yen(A.years[fc].value)}</b> · 累計 <b>${yen(A.years[fc].cum)}</b></div><div>帯 その年 ${yen(A.dband.p10[fc])}〜${yen(A.dband.p90[fc])} · 累計 ${yen(A.dband.c10[fc])}〜${yen(A.dband.c90[fc])}</div>`) : ''}`
+}
+function tipHtml(g, i, html) {
+  const x = g.x(i)
+  const side = x > g.w / 2 ? `right:${g.w - x + 10}px` : `left:${x + 10}px`
+  return `<div class="tip" style="top:${g.pad.t + 4}px;${side}">${html}</div>`
+}
+function drawVal() {
+  const el = document.getElementById('val')
+  if (!el || !A.value) return
+  const V = A.value, n = V.shown
+  const g = geom(el, n)
+  const lo = Math.min(...V.p10, A.amount) * 0.92, hi = Math.max(...V.p90, A.amount) * 1.04
+  const y = (v) => g.pad.t + g.ih * (1 - (v - lo) / (hi - lo))
+  const tk = ticks(lo, hi, 6)
+  const top = V.p90.map((v, i) => `${i ? 'L' : 'M'}${g.x(i)},${y(v)}`).join('')
+  const bot = V.p10.map((v, i) => [v, i]).reverse().map(([v, i]) => `L${g.x(i)},${y(v)}`).join('')
+  const mid = V.p50.map((v, i) => `${i ? 'L' : 'M'}${g.x(i)},${y(v)}`).join('')
+  // 起点（今）: 1 年目の前に、今の評価額の点を置く
+  const x0 = g.pad.l
+  const startTop = `M${x0},${y(A.value0)}L${g.x(0)},${y(V.p90[0])}`
+  const fc = fcross
+  const inRange = fc >= 0 && fc < n
+  const beyond = fc >= n
+  el.innerHTML = `<svg viewBox="0 0 ${g.w} ${g.h}">
+    ${tk.map((v) => `<line class="gridln" x1="${g.pad.l}" x2="${g.w - g.pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${g.w - 4}" y="${y(v) + 3}" text-anchor="end">${yen(v)}</text>`).join('')}
+    <path class="vband" d="M${x0},${y(A.value0)}L${top.slice(1)}${bot}L${x0},${y(A.value0)}Z"/>
+    <path class="vmid" d="M${x0},${y(A.value0)}L${mid.slice(1)}"/>
+    <line class="vbase" x1="${g.pad.l}" x2="${g.w - g.pad.r}" y1="${y(A.amount)}" y2="${y(A.amount)}"/>
+    <text class="vlab" x="${g.w - g.pad.r - 4}" y="${y(A.amount) - 5}" text-anchor="end">${A.held ? '今の評価額' : '元本'} ${yen(A.amount)}</text>
+    ${V.p50.map((_, i) => `<text class="ax mid" x="${g.x(i)}" y="${g.h - 4}">${i + 1}</text>`).join('')}
+    ${inRange ? `<line class="cross" x1="${g.x(fc)}" x2="${g.x(fc)}" y1="${g.pad.t}" y2="${g.h - g.pad.b}"/>` : ''}
+  </svg>${inRange && card === 'val' ? tipHtml(g, fc, `<div>${fc + 1} 年目</div><div>評価額 + 配当 <b>${yen(V.p10[fc])}〜${yen(V.p90[fc])}</b></div><div>うち受け取った配当 <b>${yen(V.recv50[fc])}</b></div><div>${A.held ? '今の評価額' : '元本'}を下回ったのは 1,000 通りのうち <b>${V.below[fc]}</b> 通り</div>`) : ''}${beyond ? `<div class="tip" style="top:${g.pad.t + 4}px;left:${g.pad.l + 4}px">評価額の幅は 10 年目まで（引ける年が ${V.years} 年しかないため）</div>` : ''}`
+}
+function drawHead() {
+  const el = document.getElementById('vhead')
+  const V = A.value
+  if (!V) { el.innerHTML = ''; return }
+  const capped = fcross >= V.shown
+  const i = fcross >= 0 ? Math.min(fcross, V.shown - 1) : shownYear()
+  const rel = V.p10[i] / A.amount - 1
+  el.innerHTML = `<span class="yr">${i + 1} 年後</span>
+    <span class="lo num">${yen(V.p10[i])}<span class="rel ${cls(rel)}">（${A.held ? '今の評価額比' : '元本比'} ${pct(rel, 0)}）</span></span>
+    <span class="mute">〜</span><span class="hi">${yen(V.p90[i])}</span>
+    <span class="rv">· うち受け取った配当 <b>${yen(V.recv50[i])}</b></span>
+    ${capped ? '<span class="cap">10 年目まで</span>' : ''}`
+}
+function drawDrop() {
+  const d = A.drop
+  const el = document.getElementById('drop')
+  el.innerHTML = `<span class="k">下落シナリオ（${d.year} 年並みの値下がり）<i class="ii" title="TOPIX 連動 ETF の暦年の前年比がいちばん低い年（${Y0}〜${Y1} 年）の、各銘柄の前年比を 1 年目に当てた場合。前年比が無い銘柄は 17 業種の中央値 → 市場全体の中央値。配当は減らさない（減配シナリオとは別の年）">i</i></span>
+    <span>1 年目 <b>${yen(d.v)}</b> <span class="${cls(d.ratio)}">${pct(d.ratio, 0)}</span>${d.src ? `<span class="mute">（${d.src}）</span>` : ''}</span>
+    <span class="back">· 株価が戻らなくても、配当で${A.held ? '今の評価額' : '元本'}に戻るのは ${d.back ? `<b>${d.back} 年目</b>` : `${A.H} 年以内には戻らない`}</span>`
+}
+function focusCard(c) {
+  card = c
+  document.querySelectorAll('[data-card]').forEach((e) => e.classList.toggle('focus', e.dataset.card === c))
+}
+
+// ---------------------------------------------------------------- B の計算（設計 3.2）
+const EX = {
+  1: { code: '8058', name: '三菱商事', reit: false, px: 3120, ch: 41, chp: 0.0133, months: 121, mu: 0.13, vol: 0.06, seed: 11, yld: 0.036 },
+  2: { code: '8951', name: '日本ビルファンド投資法人', reit: true, px: 128400, ch: -900, chp: -0.007, months: 121, mu: 0.012, vol: 0.05, seed: 12, yld: 0.041 },
+  3: { code: '9434', name: 'ソフトバンク', reit: false, px: 214, ch: 2, chp: 0.0094, months: 49, mu: 0.06, vol: 0.035, seed: 13, yld: 0.04 },
+  4: { code: '1605', name: 'INPEX', reit: false, px: 2010, ch: -12, chp: -0.006, months: 10, mu: 0.05, vol: 0.06, seed: 14, yld: 0.035 },
+}
+const ymOf = (k) => { const y = 2016 + Math.floor((9 + k) / 12); const m = ((9 + k) % 12) + 1; return `${y}-${String(m).padStart(2, '0')}` }
+function seriesB(ex, seed, mu, vol, shock = true) {
+  const r = rng(seed)
+  const n = ex.months
+  const start = 121 - n
+  const v = []
+  let x = 100
+  for (let k = 0; k < 121; k++) {
+    if (k >= start) {
+      let m = mu / 12 + vol * gauss(r) / Math.sqrt(2)
+      if (shock && ymOf(k) === '2020-03') m -= 0.24
+      if (shock && ymOf(k) === '2020-02') m -= 0.07
+      if (shock && ymOf(k) === '2018-12') m -= 0.09
+      x *= Math.exp(m)
+      v.push({ m: ymOf(k), v: x })
+    }
+  }
+  return v
+}
+const TOPIX = seriesB({ months: 121 }, 99, 0.07, 0.04)
+function holdReturns(ex) {
+  const s = seriesB(ex, ex.seed, ex.mu, ex.vol)
+  if (s.length < 13) return null
+  const tpx = new Map(TOPIX.map((x) => [x.m, x.v]))
+  const rows = []
+  for (const H of [12, 36, 60]) {
+    const n = s.length - H
+    if (n < 12) continue
+    const rs = [], tr = []
+    let win = 0, worst = null
+    for (let i = 0; i < n; i++) {
+      const tot = s[i + H].v / s[i].v - 1
+      const ann = (1 + tot) ** (12 / H) - 1
+      const t0 = tpx.get(s[i].m), t1 = tpx.get(s[i + H].m)
+      const tt = t0 && t1 ? t1 / t0 - 1 : null
+      rs.push(ann)
+      if (tt != null) tr.push((1 + tt) ** (12 / H) - 1)
+      if (tot > 0) win++
+      if (!worst || ann < worst.ann) worst = { ann, tot, start: s[i].m, end: s[i + H].m, topix: tt }
+    }
+    const so = [...rs].sort((a, b) => a - b)
+    rows.push({ H, n, win, spans: Math.floor((s.length - 1) / H), p10: q(so, 0.1), p50: q(so, 0.5), p90: q(so, 0.9), worst, topix50: tr.length ? median(tr) : null, first: s[0].m, last: s[n - 1].m })
+  }
+  return { from: s[0].m, to: s.at(-1).m, rows }
+}
+
+// ---------------------------------------------------------------- B の画面
+function renderInfo() {
+  const ex = EX[st.ex]
+  const p = document.getElementById('pane')
+  const [w, h] = { XS: [360, 1200], S: [520, 1100], M: [760, 820], L: [1100, 760] }[st.isize]
+  p.style.setProperty('--w', `${w}px`); p.style.setProperty('--h', `${h}px`)
+  const hr = holdReturns(ex)
+  const held = st.ex === '1'
+  p.innerHTML = `
+  <div class="ph"><span class="link">1</span><span class="title">銘柄情報</span><span class="mute">${ex.code} ${ex.name}</span><span class="asof num">2026/11/13 終値</span></div>
+  <div class="ibody">
+    <div class="icard"><div class="ihero"><span class="p">${ex.px.toLocaleString('ja-JP')}</span><span class="ch ${cls(ex.ch)}">${ex.ch > 0 ? '+' : '−'}${Math.abs(ex.ch).toLocaleString('ja-JP')}（${pct(ex.chp, 2)}）</span>
+      <span class="s">実績利回り <b class="num">${(ex.yld * 100).toFixed(2)}%</b> · 52 週 安値 ${Math.round(ex.px * 0.8).toLocaleString('ja-JP')} 〜 高値 ${Math.round(ex.px * 1.1).toLocaleString('ja-JP')} · 配当の欄は省略</span></div></div>
+    <div class="cw"><div class="cards${held ? '' : ' noheld'}">
+      <section class="icard c-tech"><h5>値動き<span class="grow"></span><span class="muted">RSI(14) <span class="num">54.1</span> · GC 32日前</span></h5>
+        <table class="rt"><thead><tr><th></th><th>1か月</th><th>3か月</th><th>1年</th><th>3年</th><th>5年</th></tr></thead><tbody>
+          <tr><td>値段</td>${[0.021, -0.034, 0.112, 0.38, 0.92].map((v) => `<td class="${cls(v)}">${pct(v)}</td>`).join('')}</tr>
+          <tr><td>配当込み</td><td></td><td></td>${[0.15, 0.52, 1.24].map((v) => `<td class="${cls(v)}">${pct(v)}</td>`).join('')}</tr></tbody></table>
+        <div class="kv"><span>3年の最大下落（配当込み）</span><span><span class="down">−18.4%</span> <span class="mute">2024-07〜2024-08</span></span></div>
+      </section>
+      ${held ? `<section class="icard c-held"><h5>保有<span class="grow"></span><span class="muted">特定・NISA</span></h5><div class="kv"><span>数量</span><span>300 株</span></div><div class="kv"><span>評価額</span><span>936,000 円</span></div></section>` : ''}
+      <section class="icard c-al"><h5>アラート</h5><div class="mute" style="font-size:var(--fs-1)">この銘柄のアラートはありません</div></section>
+      ${hr ? hrCard(hr) : ''}
+    </div></div>
+    ${hr ? '' : '<div class="note">上場から 12 か月に満たないので、「持った期間ごとの結果」の欄は出さない（このモックの説明。アプリには出ない）</div>'}
+  </div>`
+  drawBars(hr)
+}
+function hrCard(hr) {
+  const rows = hr.rows
+  const w = rows.reduce((a, r) => (r.worst.ann < a.worst.ann ? r : a), rows[0])
+  return `<section class="icard c-hr new"><h5>持った期間ごとの結果 <span class="newtag">新</span><span class="grow"></span><i class="ii" title="始まりの月を 1 か月ずつずらした全部の結果。期間が重なるので、月どうしは別々の結果ではない（5 年の 60 か月は、重ならない期間で数えると 2 回分）。配当は権利落ちの月にその月末の終値で足し戻す（税引前）">i</i></h5>
+    <div class="hrh"><span class="num">${hr.from}〜${hr.to} の月末</span><span>配当込み · 税引前</span><span class="only">この期間だけの実績</span></div>
+    <div class="hrt">
+      <span class="th">持った期間</span><span class="th">プラスで終えた月</span><span class="th">真ん中</span><span class="th l">8 割が入った範囲</span>
+      ${rows.map((r) => {
+        const ref = r.spans < 3
+        return `<div class="c per"><div>${r.H / 12} 年${ref ? '<span class="ref" title="重ならない期間が ' + r.spans + ' 回分しかない">参考</span>' : ''}</div><small>〜${r.last} に買った</small></div>
+        <div class="c r${ref ? ' dim' : ''}">${r.win}/${r.n}</div>
+        <div class="c r ${cls(r.p50)}">${pct(r.p50)}<small>/年</small></div>
+        <div class="c"><div class="hrbar" data-h="${r.H}"></div><div class="hrtxt">${pct(r.p10)}〜${pct(r.p90)}</div></div>`
+      }).join('')}
+    </div>
+    <div class="hrlg"><span><i style="width:14px;height:8px;background:var(--hr-bar)"></i>8 割が入った範囲</span><span><i style="width:2px;height:10px;background:var(--hr-mid)"></i>真ん中</span><span><i style="width:7px;height:7px;background:var(--hr-topix);transform:rotate(45deg)"></i>同じ月に買った TOPIX の真ん中</span><span>┆ 0%</span></div>
+    <div class="worst">最悪: <span class="num">${w.worst.start}</span> に買って ${w.H / 12} 年後 <b class="${cls(w.worst.tot)}">${pct(w.worst.tot)}</b>${w.H > 12 ? `<span class="mute">（${pct(w.worst.ann)}/年）</span>` : ''}${w.worst.topix != null ? ` <span class="mute">· 同じ月に買った TOPIX ${pct(w.worst.topix)}</span>` : ''}</div>
+  </section>`
+}
+function drawBars(hr) {
+  if (!hr) return
+  const lo = Math.min(0, ...hr.rows.map((r) => Math.min(r.p10, r.topix50 ?? 0))) - 0.02
+  const hi = Math.max(0, ...hr.rows.map((r) => Math.max(r.p90, r.topix50 ?? 0))) + 0.02
+  document.querySelectorAll('.hrbar').forEach((el) => {
+    const r = hr.rows.find((x) => String(x.H) === el.dataset.h)
+    const w = el.clientWidth, h = el.clientHeight
+    if (!w) return
+    const pad = 34
+    const x = (v) => pad + ((v - lo) / (hi - lo)) * (w - pad * 2)
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}">
+      <line class="zero" x1="${x(0)}" x2="${x(0)}" y1="1" y2="${h - 1}"/>
+      <rect class="rng" x="${x(r.p10)}" y="${h / 2 - 5}" width="${Math.max(2, x(r.p90) - x(r.p10))}" height="10" rx="1"/>
+      <line class="mid" x1="${x(r.p50)}" x2="${x(r.p50)}" y1="${h / 2 - 8}" y2="${h / 2 + 8}"/>
+      ${r.topix50 != null ? `<rect class="tpx" x="${x(r.topix50) - 3.5}" y="${h / 2 - 12.5}" width="7" height="7" transform="rotate(45 ${x(r.topix50)} ${h / 2 - 9})"/>` : ''}
+      <text class="lab" x="${x(r.p10) - 4}" y="${h / 2 + 3}" text-anchor="end">${pct(r.p10, 0)}</text>
+      <text class="lab" x="${x(r.p90) + 4}" y="${h / 2 + 3}">${pct(r.p90, 0)}</text>
+    </svg>`
+  })
+}
+
+// ---------------------------------------------------------------- 全体
+function render() {
+  document.documentElement.dataset.theme = st.light ? 'light' : 'dark'
+  if (st.us) document.documentElement.dataset.candle = 'us'
+  else delete document.documentElement.dataset.candle
+  document.querySelectorAll('[data-for]').forEach((e) => (e.hidden = e.dataset.for !== st.view))
+  document.querySelectorAll('.bar button').forEach((b) => b.setAttribute('aria-pressed', String(st[b.dataset.k] === b.dataset.v)))
+  if (st.view === 'sim') renderSim()
+  else renderInfo()
+  document.getElementById('help').innerHTML = st.view === 'sim'
+    ? '<b>A. 評価額の幅</b>（設計 <a href="../design-value-band.md">design-value-band.md</a> 2 章）。キー: <kbd>Tab</kbd> <kbd>Shift+Tab</kbd> カード · <kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> 十字線（年の番号で「年ごとの見込み」と共有。11 年目より後では評価額の幅は 10 年目に留める） · <kbd>Esc</kbd> 十字線を消す。新しいところに青の印（新）。ハッシュの例: <code>#size=M&amp;scope=one</code>・<code>#state=short</code>・<code>#scope=held&amp;h=10&amp;light</code>・<code>#cross=12</code>'
+    : '<b>B. 持った期間ごとの結果</b>（設計 3 章）。読むだけの表なのでキーは無い。カードの幅が 420px 未満では棒を省き、範囲を数字で出す（XS・S）。重ならない期間が 3 回分に満たない行は「参考」。ハッシュの例: <code>#view=info&amp;isize=XS</code>・<code>#view=info&amp;ex=3&amp;light</code>'
+}
+document.getElementById('bar').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-k]')
+  if (!b) return
+  const k = b.dataset.k
+  if (k === 'light' || k === 'us') st[k] = st[k] ? '' : '1'
+  else st[k] = b.dataset.v
+  if (k === 'scope' || k === 'h' || k === 'state') fcross = -1
+  writeHash(); render()
+})
+document.addEventListener('keydown', (e) => {
+  if (st.view !== 'sim' || !A) return
+  const cs = CARDS()
+  if (e.key === 'Tab') {
+    e.preventDefault()
+    const i = cs.indexOf(card)
+    focusCard(cs[(i + (e.shiftKey ? -1 : 1) + cs.length) % cs.length])
+    drawFy(); drawVal()
+    return
+  }
+  if (!['fy', 'val'].includes(card)) return
+  const max = card === 'val' && A.value ? A.value.shown - 1 : A.H - 1
+  let c = fcross
+  if (e.key === 'ArrowRight') c = c < 0 ? shownYear() : Math.min(card === 'val' ? Math.min(c, max) + 1 : c + 1, max)
+  else if (e.key === 'ArrowLeft') c = c < 0 ? shownYear() : Math.max(0, Math.min(c, max) - 1)
+  else if (e.key === 'Home') c = 0
+  else if (e.key === 'End') c = max
+  else if (e.key === 'Escape') c = -1
+  else return
+  e.preventDefault()
+  fcross = c
+  drawFy(); drawVal(); drawHead()
+})
+document.addEventListener('mousedown', (e) => {
+  const c = e.target.closest('[data-card]')
+  if (c && st.view === 'sim') { focusCard(c.dataset.card); drawFy(); drawVal() }
+})
+new ResizeObserver(() => { if (st.view === 'sim' && A) { drawFy(); drawVal() } else if (st.view === 'info') drawBars(holdReturns(EX[st.ex])) }).observe(document.getElementById('pane'))
+readHash(); render()
+</script>
+</body>
+</html>
