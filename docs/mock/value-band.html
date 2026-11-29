@@ -473,7 +473,7 @@ function renderSim() {
     <section class="card c-fy" data-card="fy"><h3>年ごとの見込み <span class="sub2">税引後 · 横ばい</span><span class="right"><span><span class="sw" style="background:color-mix(in srgb,var(--gold) 30%,transparent);border:1px solid var(--gold)"></span>累計</span><span><span class="sw" style="background:var(--gold);opacity:var(--sim-band)"></span>帯（10〜90%）</span></span></h3>
       <div class="chart" id="fy"></div></section>
     <section class="card c-val new" data-card="val"><h3>評価額の幅 <span class="newtag">新</span> <span class="sub2">評価額 + 受け取った配当 · 株価は上げも下げも見込まない</span>
-      <span class="right"><span><span class="sw" style="background:var(--val);opacity:var(--val-fill);outline:1px solid var(--val)"></span>1,000 通りの 8 割</span><span><span class="ln" style="border-color:var(--val)"></span>真ん中</span><span><span class="ln dash" style="border-color:var(--text-2)"></span>${A.held ? '今の評価額' : '元本'}</span></span></h3>
+      <span class="right"><span><span class="sw" style="background:var(--val);opacity:var(--val-fill);outline:1px solid var(--val)"></span>帯（1,000 通りの 8 割）</span><span><span class="ln" style="border-color:var(--val)"></span>真ん中</span><span><span class="ln dash" style="border-color:var(--text-2)"></span>${A.held ? '今の評価額' : '元本'}</span></span></h3>
       <div class="vhead" id="vhead"></div>
       ${A.value ? '<div class="chart" id="val"></div>' : `<div class="nodraw">引ける年が ${A.draw} 年しかないので、評価額の幅は出さない<br><span class="note">月次系列を取り直すと、10 年分の配当がそろい、幅を出せるようになります</span></div>`}
       <div class="drop" id="drop"></div>
@@ -581,7 +581,7 @@ function drawHead() {
     <span class="lo num">${yen(V.p10[i])}<span class="rel ${cls(rel)}">（${A.held ? '今の評価額比' : '元本比'} ${pct(rel, 0)}）</span></span>
     <span class="mute">〜</span><span class="hi">${yen(V.p90[i])}</span>
     <span class="rv">· うち受け取った配当（真ん中） <b>${yen(V.recv50[i])}</b></span>
-    ${capped ? `<span class="cap">10 年目まで</span><span class="mute" style="font-size:var(--fs-1)">引ける年が ${V.years} 年のため</span>` : ''}`
+    ${capped ? `<span class="cap">10 年目で打ち切り</span><span class="mute" style="font-size:var(--fs-1)">引ける年が ${V.years} 年のため</span>` : ''}`
 }
 function drawDrop() {
   const d = A.drop
@@ -699,7 +699,7 @@ function divCard(ex) {
 }
 function hrCard(hr) {
   const rows = hr.rows
-  return `<section class="icard c-hr new"><h5>持った期間ごとの結果 <span class="newtag">新</span><span class="grow"></span><i class="ii" title="始まりの月を 1 か月ずつずらした全部の結果。期間が重なるので、月どうしは別々の結果ではない（5 年の 60 か月は、重ならない期間で数えると 2 回分）。配当は権利落ちの月にその月末の終値で足し戻す（税引前）">i</i></h5>
+  return `<section class="icard c-hr new"><h5>持った期間ごとの結果 <span class="newtag">新</span><span class="grow"></span><i class="ii" title="始まりの月を 1 か月ずつずらした全部の結果。期間が重なるので、月どうしは別々の結果ではない（5 年の 60 か月は、重ならない期間で数えると 2 回分）。配当は権利落ちの月に、前の月末の終値で割った分を足し戻す（税引前）。TOPIX も分配金込み">i</i></h5>
     <div class="hrh"><span class="num">${hr.from}〜${hr.to} の月末</span><span>配当込み · 税引前</span><span class="only">この期間だけの実績</span></div>
     <div class="hrt">
       <span class="th">持った期間</span><span class="th">プラスで終えた月</span><span class="th">真ん中</span><span class="th l">8 割が入った範囲</span>
