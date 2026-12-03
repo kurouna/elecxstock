@@ -117,6 +117,9 @@ npm run gen:icon       # build/icon.svg から PNG・ICO
   行を grid で作るときは列の幅を固定し、行ごとに `auto` の幅で変わらないようにする。
 - 依存はすべて `devDependencies` に置き、バンドルに入れる（yahoo-finance2 の MCP 用の依存を配布物に入れないため）。
   バンドルに入る OSS を足したら `scripts/gen-notices.mjs` の `bundled` にも足す。GPL 系は入れない（`scripts/check-licenses.mjs`）。
+- **`@types/node` のメジャー版は、Electron が内蔵する Node のメジャー版に合わせる**（Electron 45 は Node 24。Core は utilityProcess でその Node で動く）。
+  型だけ新しくすると、内蔵の Node に無い API が型検査を通ってしまう。Dependabot はメジャーの更新を無視している（`.github/dependabot.yml`）ので、
+  Electron を上げて内蔵の Node が 26 などに上がったら、`@types/node` と CI の `node-version`（`.github/workflows/ci.yml`）も手で合わせて上げる。
 - 通信先は Core の許可リスト（`src/core/netGuard.ts` の `ALLOWED_HOSTS`。`worker.ts` が `globalThis.fetch` を `guardFetch` で差し替える。リダイレクトの行き先も確かめる）だけ。renderer の CSP は `connect-src 'none'`。
 - **ニュース**（[docs/design-news.md](docs/design-news.md)。FR-NW1〜NW9）: コードは `news/` のフォルダ（`src/shared/news/`・`src/core/news/`・`src/main/news/`・`src/renderer/news/`・`tests/unit/news/`）に閉じ、
   既存のファイルへの差し込みは設計 §11 の箇所だけ（`tests/unit/news/registry.test.ts` が import を読んで確かめる。差し込みを足したら `GATES` にも足す）。
