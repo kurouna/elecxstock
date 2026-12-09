@@ -20,11 +20,14 @@ try {
     browser = await chromium.connectOverCDP('http://127.0.0.1:9339').catch(() => undefined)
   }
   if (!browser) throw new Error('CDP not reachable')
-  const page =
-    browser
-      .contexts()[0]
-      .pages()
-      .find((p) => p.url().startsWith('app://')) ?? browser.contexts()[0].pages()[0]
+  // CDP につながっても、窓のページがまだ無いことがある（CI の Windows で発生）。出てくるまで待つ
+  let page
+  for (let i = 0; i < 40 && !page; i++) {
+    const pages = browser.contexts().flatMap((c) => c.pages())
+    page = pages.find((p) => p.url().startsWith('app://')) ?? pages[0]
+    if (!page) await new Promise((r) => setTimeout(r, 500))
+  }
+  if (!page) throw new Error('no page over CDP')
   await page.getByRole('dialog').waitFor({ timeout: 20_000 })
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
