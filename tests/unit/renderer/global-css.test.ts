@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { MONO_JP } from '../../../src/renderer/lib/monoFallback'
 
 const read = (p: string) => readFileSync(join(__dirname, '../../../', p), 'utf8')
 /** コンポーネントの <style> の中身 */
@@ -179,5 +180,21 @@ describe('一杯で足せない「＋ ★」は、マウスを載せても明る
         f,
       ).toEqual([])
     }
+  })
+})
+
+describe('同梱のフォント（FR-V7）', () => {
+  /** app.css の :root のトークンの値（フォントの名前の並び） */
+  const families = (token: string) =>
+    (read('src/renderer/app.css').match(new RegExp(`${token}:s*([^;]+);`))?.[1] ?? '').split(',').map((f) => f.trim().replace(/^"|"$/g, ''))
+
+  it('等幅（--mono）は、ラテンだけの Noto Sans Mono の次に同梱の Noto Sans JP の別名を置く（日本語の字体の無い OS で □ にしない）', () => {
+    const mono = families('--mono')
+    expect(mono[0]).toBe('Noto Sans Mono')
+    expect(mono[1]).toBe(MONO_JP)
+  })
+
+  it('本文（--font）の先頭は同梱の Noto Sans JP の可変フォント', () => {
+    expect(families('--font')[0]).toBe('Noto Sans JP Variable')
   })
 })
