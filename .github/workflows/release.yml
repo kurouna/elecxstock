@@ -61,8 +61,9 @@ jobs:
           name: release-linux
           path: release/*.AppImage
           if-no-files-found: error
+      # スモークテストの画面（test-results/packaged.png）を、成否にかかわらず残す
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
           name: test-results-linux
           path: test-results/
