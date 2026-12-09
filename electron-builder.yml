@@ -41,6 +41,17 @@ win:
       arch: [x64]
   artifactName: ${productName}-${version}-setup.${ext}
 
+# Linux は AppImage（x64）だけを配る。署名・自動アップデートはしない（NFR-Q9）
+linux:
+  icon: build/icon.png
+  executableName: elecxstock
+  category: Office;Finance
+  synopsis: Charting and screening Japanese stocks and J-REITs
+  target:
+    - target: AppImage
+      arch: [x64]
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
 nsis:
   oneClick: false
   perMachine: false

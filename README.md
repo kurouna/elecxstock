@@ -118,6 +118,8 @@
 
 [Releases](https://github.com/kurouna/elecxstock/releases) から `elecxstock-<版>-setup.exe` をダウンロードして実行します（Windows 10/11、x64）。
 
+Linux（x64）向けには `elecxstock-<版>-x86_64.AppImage` も置いています（実行権限を付けて起動します。動作は未検証で、データは `~/.config/elecxstock/` に保存されます。サインイン時の起動は Windows だけの機能です）。
+
 - コード署名をしていないため、初回は Windows SmartScreen の警告が出ます。「詳細情報」→「実行」で進めてください。
 - アプリの自動アップデートはありません。新しい版が出ると知らせるので、Releases から入れ直してください（データは残ります）。
 - データは `%APPDATA%\elecxstock\data` に保存されます。アンインストール時に消すかどうかを尋ねます。
@@ -276,6 +278,7 @@ The portfolio pane maximized (Japanese UI): the asset table grouped the same way
 ### Install
 
 Download `elecxstock-<version>-setup.exe` from [Releases](https://github.com/kurouna/elecxstock/releases) (Windows 10/11, x64).
+For Linux (x64), `elecxstock-<version>-x86_64.AppImage` is also attached (make it executable and run it; untested, data goes to `~/.config/elecxstock/`, and start-at-sign-in is Windows only).
 The installer is not code-signed, so SmartScreen warns on first run ("More info" → "Run anyway"). There is no auto-update; the app tells you when a new version is out.
 Data is stored in `%APPDATA%\elecxstock\data`.
 Your holdings, watchlists and alerts are stored **unencrypted** under `%APPDATA%\elecxstock\`, so any app running as the same Windows user can read them. To protect them, use disk encryption such as BitLocker, and do not put this folder in a shared or synced location (such as OneDrive).

@@ -1,12 +1,14 @@
-# タグ（v*）を打つと Windows のインストーラを作り、GitHub Releases に公開する（NFR-CI2）
+# タグ（v*）を打つと Windows のインストーラと Linux の AppImage を作り、GitHub Releases に公開する（NFR-CI2）
 name: Release
 on:
   push:
     tags: ["v*"]
+  # 手で動かすと配布物を作るところまで（公開はタグのときだけ）
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  release:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -23,16 +25,64 @@ jobs:
       - run: node scripts/check-licenses.mjs
       - run: npx playwright test
       # electron-builder の並列アップロードは同じタグのリリースを 2 つ作ることがある（v0.0.1 で発生）。
-      # インストーラを作ってから、gh で 1 つのリリースにまとめて載せる
+      # 配布物を作ってから、publish のジョブが gh で 1 つのリリースにまとめて載せる
       - name: Build the installer
         run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: |
+            release/*-setup.exe
+            release/*-setup.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/check-licenses.mjs
+      - name: Build the AppImage
+        run: npx electron-builder --linux --publish never
+      # Ubuntu 24.04 は特権のない user namespace を AppArmor で止めるので、Chromium のサンドボックスが立たない。
+      # ランナーでだけ緩め、仮想の画面（xvfb）でパッケージした実行ファイルを一度起動して描画を確かめる
+      - name: Smoke-test the packaged build
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a node scripts/packaged-smoke.mjs release/linux-unpacked/elecxstock
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: release/*.AppImage
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-linux
+          path: test-results/
+  publish:
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
       - name: Publish the release
-        shell: bash
         # リリースノートは docs/releases/<タグ>.md があればそれを使い、無ければ自動で作る
         run: |
           notes="docs/releases/$GITHUB_REF_NAME.md"
           if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
-          gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" "$@" \
-            release/*-setup.exe release/*-setup.exe.blockmap release/latest.yml
+          gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" "$@" dist/*
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
