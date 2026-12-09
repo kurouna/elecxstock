@@ -1,0 +1,36 @@
+# Linux（Ubuntu）で、スタブのプロバイダ（架空の値）の画面を撮る。手で動かすだけ（紹介の画像・Linux での見た目の確認）。
+# 撮るのは scripts/gen-screenshots.mjs と同じ画面で、結果は artifact（screenshots-linux）に残す。コミットはしない
+name: Screenshots (Linux)
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "撮る画面（folio・trendline・market・perf を空白で区切る。空ならすべて）"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Ubuntu 24.04 は特権のない user namespace を AppArmor で止めるので、Chromium のサンドボックスが立たない（release.yml と同じ）
+      - name: Take screenshots on a virtual display
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a -s "-screen 0 1920x1080x24" node scripts/gen-screenshots.mjs $ONLY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-linux
+          path: docs/screenshots/
