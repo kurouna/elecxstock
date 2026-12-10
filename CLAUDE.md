@@ -197,4 +197,4 @@ npm run gen:icon       # build/icon.svg から PNG・ICO
 ## コミット
 
 - commitlint の形式（`type(scope): subject`）で、英語と日本語を `/` で区切って併記する。
-- `main` へのプッシュで CI（`.github/workflows/ci.yml`）が走る。`v*` のタグでインストーラを GitHub Releases に公開する。
+- CI（`.github/workflows/ci.yml`）は `v*` のタグのプッシュでだけ走る（`main` へのプッシュ・プルリクエストでは走らない）。同じタグでインストーラを GitHub Releases に公開する。
