@@ -60,7 +60,7 @@
     "test:packaged": "node scripts/packaged-smoke.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@fontsource-variable/noto-sans-jp": "5.3.2",
     "@fontsource/noto-sans-mono": "5.3.1",
     "@playwright/test": "1.65.2",
