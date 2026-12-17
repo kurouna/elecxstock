@@ -68,7 +68,7 @@
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "^5.1.2",
-    "electron": "45.6.2",
+    "electron": "45.7.0",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "fast-xml-parser": "^5.12.1",
