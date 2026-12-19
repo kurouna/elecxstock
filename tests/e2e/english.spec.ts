@@ -3,7 +3,6 @@ import type { Locator } from '@playwright/test'
 import { expect, jump, keys, tab, test, type } from './support'
 
 /** かな・漢字が無い（銘柄の日本語名・文言の訳し漏れが混ざっていない） */
-// biome-ignore lint/performance/useDomNodeTextContent: 見えている文字だけを見る（隠れた要素の文字は含めない）
 const noJapanese = async (l: Locator) => expect(await l.innerText()).not.toMatch(/[぀-ヿ一-鿿]/)
 
 test.describe('英語の画面（FR-N1, FR-N4, NFR-Q6）', () => {

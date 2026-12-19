@@ -2,10 +2,7 @@
 import type { Key } from './i18n'
 
 export type UpdateCheck =
-  | { state: 'checking' }
-  | { state: 'latest'; version: string }
-  | { state: 'newer'; version: string; url: string }
-  | { state: 'failed' }
+  { state: 'checking' } | { state: 'latest'; version: string } | { state: 'newer'; version: string; url: string } | { state: 'failed' }
 
 /** Core の応答（null は確かめられなかった）を状態にする */
 export function checkResult(r: { version: string; url: string; newer: boolean } | null): UpdateCheck {

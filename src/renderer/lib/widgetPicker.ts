@@ -98,8 +98,7 @@ export function gridMove<T extends string>(groups: { cards: { id: T; disabled: b
 }
 
 export type Outcome =
-  | { kind: 'same' }
-  | { kind: 'change' | 'split'; follow: 'link' | 'own'; link: number; resets: boolean; inTab: number; dir?: 'row' | 'col' }
+  { kind: 'same' } | { kind: 'change' | 'split'; follow: 'link' | 'own'; link: number; resets: boolean; inTab: number; dir?: 'row' | 'col' }
 /**
  * 選んだ種類にすると何が起きるか（下の段に出す）。リンク色があればその銘柄に従い、無ければ自分の銘柄を引き継ぐ（FR-L11）。
  * 種類を変えると、時間軸・指標などそのペインの設定は初期に戻る（layout の changeWidget）

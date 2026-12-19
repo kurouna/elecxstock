@@ -179,9 +179,7 @@ export const barWidth = (v: number, scale: number): number => (Math.min(Math.abs
 
 /** 欄に出すもの（§2.1）: 出さない・今は無配の 1 行・内訳 */
 export type BreakdownState =
-  | { kind: 'hidden' }
-  | { kind: 'none' }
-  | { kind: 'ok'; i0: number; years: number; started: boolean; b: YieldBreakdown }
+  { kind: 'hidden' } | { kind: 'none' } | { kind: 'ok'; i0: number; years: number; started: boolean; b: YieldBreakdown }
 export function breakdownFor(path: readonly YieldPoint[] | null | undefined, years: 5 | 'max'): BreakdownState {
   if (!path || path.length < 13) return { kind: 'hidden' }
   if (!(path.at(-1)!.div12 > 0)) return path.some((p) => p.div12 > 0) ? { kind: 'none' } : { kind: 'hidden' }

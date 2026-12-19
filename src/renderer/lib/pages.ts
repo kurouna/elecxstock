@@ -29,8 +29,7 @@ import { freeNo, IS_FREE, SLOT } from './windowSlot'
 
 /** メニューの行: ページ（番号は 1〜9 だけ）と、操作 */
 export type MenuRow =
-  | { kind: 'page'; page: SavedLayout; n: number | null }
-  | { kind: 'new' | 'duplicate' | 'rename' | 'copyTab' | 'delete' }
+  { kind: 'page'; page: SavedLayout; n: number | null } | { kind: 'new' | 'duplicate' | 'rename' | 'copyTab' | 'delete' }
 /**
  * メニューの行を作る（`pages` は開けるページ）。「今のタブを写して足す」はマイレイアウト以外のタブで開いたときだけ。
  * 「削除」はページが 2 枚以上のときだけ（最後の 1 枚は消せないので、選べない行を出さない。Delete キーは理由を知らせる）
