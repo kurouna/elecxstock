@@ -34,3 +34,4 @@ jobs:
         with:
           name: screenshots-linux
           path: docs/screenshots/
+          retention-days: 7
