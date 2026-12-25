@@ -25,7 +25,7 @@ export async function restoreDefaults(defs: Promise<readonly SavedScreen[]>): Pr
   const loaded = await defs
   const add = missingDefaults(loaded, [...before, ...app.screens])
   if (!add.length) return 0
-  app.screens = [...app.screens, ...add]
+  app.screens = [...app.screens, ...clone(add)] // 受け取った既定を、このあとの編集と共有しない
   saveScreens()
   return add.length
 }

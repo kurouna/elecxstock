@@ -22,6 +22,7 @@ let res = $state<HTMLDivElement>()
 let defs = $state<SavedScreen[]>([])
 // 読めなければ空（「既定を戻す」の案内を出さず、キーも何もしない）
 const defsLoaded = rpc('user.defaultScreens', {}).catch((): SavedScreen[] => [])
+void defsLoaded.then((d) => (defs = d))
 const missing = $derived(missingDefaults(defs, app.screens))
 const openId = $derived(allPanes().find((p) => p.widget === 'screener')?.state.screenId as string | undefined)
 const rows = $derived(screenRows(app.screens, query))
@@ -64,6 +65,7 @@ async function key(e: KeyboardEvent) {
       sel = Math.max(0, Math.min(sel, items.length - 1)) // 末尾を消したら、新しい末尾を選ぶ
     }
   } else if (e.key === 'F2' && x) {
+    e.preventDefault() // 名前の入力を待つ前に止める（待ったあとでは効かない）
     const name = await promptDialog(t('scr.renameTitle'), screenName(x))
     app.overlay = { kind: 'screens' }
     if (name) {
@@ -95,7 +97,6 @@ $effect(() => {
   queueMicrotask(() => res?.querySelector('.it.sel')?.scrollIntoView({ block: 'nearest' }))
 })
 onMount(() => {
-  void defsLoaded.then((d) => (defs = d))
   sel = Math.max(
     0,
     app.screens.findIndex((s) => s.id === openId),

@@ -424,6 +424,29 @@ test.describe('列挙の条件・条件の行と結果の行（FR-SC1, FR-SC10, 
     await expect(page.locator('.toast')).toContainText('既定のスクリーニング条件を 1 件戻しました')
   })
 
+  test('一覧の F2 で名前を変えると、一覧に戻って新しい名前が出る。キーの既定の動作は、名前の入力を待たずに止める（FR-SC12）', async ({
+    start,
+  }) => {
+    const { page } = await start()
+    await openScreener(page)
+    await page.evaluate(() => {
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'F2') document.documentElement.dataset.f2Prevented = String(e.defaultPrevented)
+      })
+    })
+    await keys(page, 'Control+o')
+    const list = page.locator('.dialog.scrlist')
+    await expect(list.locator('.sel')).toHaveCount(1)
+    await keys(page, 'F2')
+    await expect(list).toBeHidden()
+    await expect(page.locator('html')).toHaveAttribute('data-f2-prevented', 'true')
+    await expect(page.locator('.dialog input')).toBeFocused()
+    await keys(page, 'Control+a')
+    await page.keyboard.insertText('名前を変えた条件')
+    await keys(page, 'Enter')
+    await expect(list.locator('.it', { hasText: '名前を変えた条件' })).toHaveCount(1)
+  })
+
   // 回帰（2026-11-17）: 製品版は再読み込みを止めるために Ctrl+R・Ctrl+Shift+R を main で握りつぶしていて、画面に届かなかった。
   // Playwright の打鍵は main の before-input-event を通らないので、実際のキー入力と同じ経路（sendInputEvent）で打つ
   test('製品版の扱いでも Ctrl+Shift+R が一覧に届き、Ctrl+R で再読み込みはしない（FR-SC15, NFR-S3）', async ({ start }) => {

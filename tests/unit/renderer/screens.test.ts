@@ -75,6 +75,20 @@ describe('既定のスクリーンを戻す（FR-SC15）', () => {
     expect(app.screens.map((s) => s.id)).toEqual(['d1', 'mine', 'd3'])
     expect(app.screens[0]!.conditions).toEqual(scr('d1', 9).conditions) // 編集したものは上書きしない
   })
+  it('戻したものを編集して消し、もう一度戻すと、既定の値に戻る（受け取った既定を書き換えない）', async () => {
+    const given = [scr('d1', 3)]
+    const loaded = Promise.resolve(given)
+    app.screens = []
+    await S.restoreDefaults(loaded)
+    const s = app.screens[0]!
+    s.name.ja = '編集した名前'
+    s.conditions[0]!.value = 99
+    s.conditions.push({ field: 'price.close', op: '<=', value: 1 })
+    expect(given).toEqual([scr('d1', 3)])
+    app.screens = []
+    await S.restoreDefaults(loaded)
+    expect(app.screens).toEqual([scr('d1', 3)])
+  })
   it('戻すものが無い・既定が読めなかった（空）ときは、一覧を変えず 0 件', async () => {
     const before = [scr('d1', 3), scr('d2', 4), scr('d3', 5)]
     app.screens = before
