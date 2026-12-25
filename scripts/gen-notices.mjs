@@ -24,7 +24,6 @@ const bundled = [
   'lightweight-charts',
   'fancy-canvas',
   'svelte',
-  'clsx',
   'esm-env',
   '@fontsource-variable/noto-sans-jp',
   '@fontsource/noto-sans-mono',
@@ -37,14 +36,20 @@ function add(name) {
   if (seen.has(name)) return
   seen.add(name)
   const dir = join(root, 'node_modules', name)
-  if (!existsSync(join(dir, 'package.json'))) return
+  // 黙って飛ばすと、依存から消えた項目や書き間違いに気づけない
+  if (!existsSync(join(dir, 'package.json'))) throw new Error(`notices: ${name} が node_modules に無い（bundled を直す）`)
   const p = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-  const lic = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'LICENCE'].map((f) => join(dir, f)).find((f) => existsSync(f))
+  // 本文がパッケージに入っていないものは、上流のリポジトリの LICENSE を scripts/notices/<名前>.LICENSE にそのまま置く
+  const own = (ext) => join(root, 'scripts', 'notices', `${name.replace('/', '__')}.${ext}`)
+  const lic = [...['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'LICENCE'].map((f) => join(dir, f)), own('LICENSE')].find((f) =>
+    existsSync(f),
+  )
+  if (!lic) throw new Error(`notices: ${name} のライセンスの本文が無い（scripts/notices/ に上流の LICENSE を置く）`)
   out.push(`${name} ${p.version} — ${typeof p.license === 'string' ? p.license : JSON.stringify(p.license)}`)
   out.push('-'.repeat(40))
-  out.push(lic ? readFileSync(lic, 'utf8').trim() : '(license text not found in package)')
+  out.push(readFileSync(lic, 'utf8').trim())
   // Apache-2.0 §4(d): NOTICE があれば中身も入れる。パッケージに入っていないもの（lightweight-charts）は scripts/notices/<名前>.NOTICE に上流のまま置く
-  const notice = [join(dir, 'NOTICE'), join(root, 'scripts', 'notices', `${name.replace('/', '__')}.NOTICE`)].find((f) => existsSync(f))
+  const notice = [join(dir, 'NOTICE'), own('NOTICE')].find((f) => existsSync(f))
   if (notice) out.push('', 'NOTICE:', readFileSync(notice, 'utf8').trim())
   out.push('', '')
   // バンドルに入る推移的な依存は bundled に並べる（yahoo-finance2 の MCP 用の依存は入らない）
