@@ -446,8 +446,7 @@ test.describe('列挙の条件・条件の行と結果の行（FR-SC1, FR-SC10, 
     await expect(list.locator('.sel')).toHaveCount(1)
     await keys(page, 'Delete', 'Delete')
     await expect(list).not.toContainText('高配当銘柄')
-    // 既定の条件は一覧を開いたあとに Core から届く。届く前は戻すものが分からず、キーは何もしないので、案内が出てから打つ
-    await expect(list.locator('.lx-foot .restore')).toHaveText('Ctrl+Shift+R 既定の条件を戻す（1 件）')
+    // 案内が出るのを待たずに打つ。既定の条件が Core から届く前に打っても、届いてから戻る（回帰: 届く前のキーは無視されていた）
     await native('R', ['control', 'shift'])
     await expect(list).toContainText('高配当銘柄')
     await keys(page, 'Escape')

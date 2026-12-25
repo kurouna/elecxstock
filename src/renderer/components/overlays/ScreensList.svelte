@@ -7,7 +7,7 @@ import { onMount } from 'svelte'
 import { conditionsText } from '../../lib/conditionEdit'
 import { keepFocus } from '../../lib/focusTrap'
 import { composing } from '../../lib/keys'
-import { missingDefaults, newScreenId, openScreenAnywhere, removeScreen, screenRows } from '../../lib/screens'
+import { missingDefaults, newScreenId, openScreenAnywhere, removeScreen, restoreDefaults, screenRows } from '../../lib/screens'
 import { clampSel } from '../../lib/selection'
 import { app, promptDialog, rpc, saveScreens, screenName, t, toast } from '../../stores/app.svelte'
 import { allPanes } from '../../stores/layout.svelte'
@@ -20,6 +20,8 @@ let pendingDel = $state<string | null>(null)
 let input = $state<HTMLInputElement>()
 let res = $state<HTMLDivElement>()
 let defs = $state<SavedScreen[]>([])
+// 読めなければ空（「既定を戻す」の案内を出さず、キーも何もしない）
+const defsLoaded = rpc('user.defaultScreens', {}).catch((): SavedScreen[] => [])
 const missing = $derived(missingDefaults(defs, app.screens))
 const openId = $derived(allPanes().find((p) => p.widget === 'screener')?.state.screenId as string | undefined)
 const rows = $derived(screenRows(app.screens, query))
@@ -45,7 +47,7 @@ async function key(e: KeyboardEvent) {
     app.screens = ss
     sel = j
     saveScreens()
-  } else if (e.ctrlKey && e.shiftKey && e.code === 'KeyR') void restoreDefaults()
+  } else if (e.ctrlKey && e.shiftKey && e.code === 'KeyR') void restore()
   else if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) sel = clampSel(sel + 1, items.length)
   else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) sel = Math.max(0, sel - 1)
   else if (e.key === 'Home' && !query) sel = 0
@@ -81,13 +83,10 @@ async function key(e: KeyboardEvent) {
   } else return
   e.preventDefault()
 }
-/** 既定のスクリーンを戻す（FR-SC15）。消したものだけを末尾に足し、編集したものは上書きしない。戻すものが無ければ何もしない */
-function restoreDefaults() {
-  const add = missing
-  if (!add.length) return
-  app.screens = [...app.screens, ...add]
-  saveScreens()
-  toast(t('scr.restored', { n: add.length }))
+/** 既定のスクリーンを戻す（FR-SC15）。案内が出る前に押しても、既定が届くのを待って戻す。戻すものが無ければ何もしない */
+async function restore() {
+  const n = await restoreDefaults(defsLoaded)
+  if (n) toast(t('scr.restored', { n }))
 }
 // 選んだ行を見せる（キーで送ったとき・開いたとき。一覧は縦に流れる）
 $effect(() => {
@@ -96,9 +95,7 @@ $effect(() => {
   queueMicrotask(() => res?.querySelector('.it.sel')?.scrollIntoView({ block: 'nearest' }))
 })
 onMount(() => {
-  void rpc('user.defaultScreens', {})
-    .then((d) => (defs = d))
-    .catch(() => {}) // 読めなければ「既定を戻す」の案内を出さないだけ
+  void defsLoaded.then((d) => (defs = d))
   sel = Math.max(
     0,
     app.screens.findIndex((s) => s.id === openId),

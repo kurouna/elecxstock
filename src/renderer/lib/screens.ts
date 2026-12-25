@@ -15,6 +15,20 @@ export function missingDefaults(defs: readonly SavedScreen[], screens: readonly 
   const have = new Set(screens.map((s) => s.id))
   return defs.filter((d) => !have.has(d.id))
 }
+/**
+ * 消した既定のスクリーンを末尾に足し、足した件数を返す（FR-SC15。編集したものは上書きしない）。
+ * 既定は Core から届くので、届く前に呼ばれても待ってから足す。
+ * 足すのは呼んだ時点で消えていたものだけ（待つ間に消したものは戻さず、待つ間に戻ったものは二重に足さない）
+ */
+export async function restoreDefaults(defs: Promise<readonly SavedScreen[]>): Promise<number> {
+  const before = [...app.screens] // 一覧はその場で書き換わることがあるので写す
+  const loaded = await defs
+  const add = missingDefaults(loaded, [...before, ...app.screens])
+  if (!add.length) return 0
+  app.screens = [...app.screens, ...add]
+  saveScreens()
+  return add.length
+}
 export function screenOf(pane: PaneNode): SavedScreen | undefined {
   return app.screens.find((s) => s.id === pane.state.screenId)
 }

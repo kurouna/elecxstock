@@ -61,6 +61,28 @@ describe('既定のスクリーンを戻す（FR-SC15）', () => {
   it('既定がまだ届いていなければ空', () => {
     expect(S.missingDefaults([], [])).toEqual([])
   })
+  it('既定が届く前に戻しても、届いてから戻す。続けて押しても二重に足さず、押したあとに消したものは戻さない', async () => {
+    app.screens = [scr('d1', 9), scr('d2', 4), scr('mine', 1)]
+    let arrive = (_: SavedScreen[]) => {}
+    const loaded = new Promise<SavedScreen[]>((r) => {
+      arrive = r
+    })
+    const first = S.restoreDefaults(loaded)
+    const second = S.restoreDefaults(loaded)
+    app.screens = app.screens.filter((s) => s.id !== 'd2')
+    arrive(defs)
+    expect([await first, await second]).toEqual([1, 0])
+    expect(app.screens.map((s) => s.id)).toEqual(['d1', 'mine', 'd3'])
+    expect(app.screens[0]!.conditions).toEqual(scr('d1', 9).conditions) // 編集したものは上書きしない
+  })
+  it('戻すものが無い・既定が読めなかった（空）ときは、一覧を変えず 0 件', async () => {
+    const before = [scr('d1', 3), scr('d2', 4), scr('d3', 5)]
+    app.screens = before
+    expect(await S.restoreDefaults(Promise.resolve(defs))).toBe(0)
+    app.screens = [scr('mine', 1)]
+    expect(await S.restoreDefaults(Promise.resolve([]))).toBe(0)
+    expect(app.screens.map((s) => s.id)).toEqual(['mine'])
+  })
 })
 
 describe('スクリーンを消したあとのグリッドの条件（FR-SC4, FR-G1）', () => {
