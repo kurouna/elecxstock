@@ -174,6 +174,7 @@ npm run gen:icon       # build/icon.svg から PNG・ICO
   動きそのものを確かめるときは、時間のトークン（`--motion-max` など）を `addStyleTag` で延ばすか、`getAnimations()` を止めて測る。スクリーンショット・デモの撮影は `animations: 'disabled'`。
 - マウスの位置に頼らない。CI のマシンでは実際のカーソルが窓の上にあると十字線や hover の値が変わるので、`ci.yml` で E2E の前にカーソルを窓の外へ動かし、
   `tests/e2e/support/launch.ts` も窓が出てからテストのマウスを角へ置いている。
+  `launch.ts` は OS のマウスを窓に届けない設定（`setIgnoreMouseEvents`）にもしている（並列の窓が実際のカーソルの上に重なると、OS の mouseleave で hover の説明が消えるため）。
 
 ## デモ
 

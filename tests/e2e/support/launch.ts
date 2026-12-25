@@ -151,6 +151,12 @@ export async function launch(opts: LaunchOpts = {}): Promise<Launched> {
     cwd: ROOT,
     env: launchEnv(userData, opts.env, opts.now),
   })
+  // OS のマウスをテストの窓に届けない（あとから開く窓も）。並列で別の窓が実際のカーソルの上に重なると、OS が窓に mouseleave を送り、
+  // hover で出した説明などが消える。Playwright のマウスは OS を通らないので、そのまま届く
+  await app.evaluate(({ app, BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) w.setIgnoreMouseEvents(true)
+    app.on('browser-window-created', (_e, w) => w.setIgnoreMouseEvents(true))
+  })
   const page = await app.firstWindow()
   if (opts.hidden) return { app, page, userData }
   if (opts.viewport !== null) await page.setViewportSize(opts.viewport ?? { width: 1600, height: 960 }).catch(() => {})
