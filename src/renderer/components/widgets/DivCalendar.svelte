@@ -80,10 +80,10 @@ onMount(() =>
 </PaneHeader>
 <div class="cal" bind:this={host}>
   {#each months as list, i (i)}
-    <div class="m" class:cur={i === mi}>
+    <div class={['m', { cur: i === mi }]}>
       <h5><span>{label(i + 1)}</span><span class="num muted">{list.length}</span></h5>
       {#each list as id, r (id)}
-        <button type="button" class="row" class:sel={i === mi && r === ri} onclick={() => { mi = i; ri = r; follow.reset(); send(id) }}>
+        <button type="button" class={['row', { sel: i === mi && r === ri }]} onclick={() => { mi = i; ri = r; follow.reset(); send(id) }}>
           <span class="nm">{#if isFav(id)}<span class="star on">★</span> {/if}{nameOf(id)}</span><span class="num">{metric(id)?.yieldTrailing != null ? `${fmt(metric(id)?.yieldTrailing)}%` : '—'}</span>
         </button>
       {/each}

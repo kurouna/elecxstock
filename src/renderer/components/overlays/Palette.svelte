@@ -297,7 +297,7 @@ onMount(() => {
 </script>
 
 {#snippet code(id: InstrumentId, hit: number | undefined)}
-  {@const c = cdOf(id)}
+  {const c = $derived(cdOf(id))}
   <span class="code">{#if hit}<mark>{c.slice(0, hit)}</mark>{c.slice(hit)}{:else}{c}{/if}</span>
 {/snippet}
 
@@ -326,7 +326,7 @@ onMount(() => {
     <div class="lx-scope">
       <span>{t('cmd.scope')}</span>
       {#each SCOPES as s (s)}
-        <button type="button" class="lx-chip" class:on={parsed.scope === s} aria-pressed={parsed.scope === s} tabindex="-1" onclick={() => pickScope(s)}>{t(`cmd.scope.${s}` as Key)}</button>
+        <button type="button" class={['lx-chip', { on: parsed.scope === s }]} aria-pressed={parsed.scope === s} tabindex="-1" onclick={() => pickScope(s)}>{t(`cmd.scope.${s}` as Key)}</button>
       {/each}
       <span class="r"><Keys keys="Tab" /> {t('cmd.scopeNext')}</span>
     </div>
@@ -338,9 +338,9 @@ onMount(() => {
         {#if g.chips}
           <div class="chips">
             {#each g.items as it (it.kind === 'sym' ? it.id : '')}
-              {@const i = indexOf.get(it) ?? -1}
+              {const i = $derived(indexOf.get(it) ?? -1)}
               {#if it.kind === 'sym'}
-                <button type="button" class="lx-chip sym" class:sel={i === sel} id="pal-{i}" role="option" aria-selected={i === sel} tabindex="-1" onclick={() => go(i)} onmousemove={() => (sel = i)}>
+                <button type="button" class={['lx-chip sym', { sel: i === sel }]} id="pal-{i}" role="option" aria-selected={i === sel} tabindex="-1" onclick={() => go(i)} onmousemove={() => (sel = i)}>
                   <b>{cdOf(it.id)}</b>{nmOf(it.id)}
                 </button>
               {/if}
@@ -348,14 +348,12 @@ onMount(() => {
           </div>
         {:else}
           {#each g.items as it, k (k)}
-            {@const i = indexOf.get(it) ?? -1}
-            {@const a = it.kind === 'act' ? palById.get(it.id) : undefined}
-            <div class="row" class:on={i === sel}>
+            {const i = $derived(indexOf.get(it) ?? -1)}
+            {const a = $derived(it.kind === 'act' ? palById.get(it.id) : undefined)}
+            <div class={['row', { on: i === sel }]}>
               <button
                 type="button"
-                class="it"
-                class:sel={i === sel}
-                class:off={!!a?.reason || (it.kind === 'pane' && it.id === widget)}
+                class={['it', { sel: i === sel, off: !!a?.reason || (it.kind === 'pane' && it.id === widget) }]}
                 id="pal-{i}"
                 role="option"
                 aria-selected={i === sel}
@@ -365,14 +363,14 @@ onMount(() => {
                 onmousemove={() => (sel = i)}
               >
                 {#if it.kind === 'sym'}
-                  {@const ins = insOf(it.id)}
-                  {@const m = metric(it.id)}
+                  {const ins = $derived(insOf(it.id))}
+                  {const m = $derived(metric(it.id))}
                   <span class="lead">{@render code(it.id, it.codeHit)}</span>
                   <span class="n"><Hl text={nmOf(it.id)} ranges={it.ranges} /></span>
                   <span class="mk">{mkt(ins)}{ins?.status === 'delisted' ? ' · delisted' : ''}</span>
                   <span class="held">{heldCodes.has(cdOf(it.id)) ? t('cmd.held') : ''}</span>
                   <span class="px">{fmtClose(m?.close, app.settings.lang)}</span>
-                  <span class="chg" class:up={(m?.chgPct ?? 0) > 0} class:down={(m?.chgPct ?? 0) < 0}>{fmtChgPct(m?.chgPct)}</span>
+                  <span class={['chg', { up: (m?.chgPct ?? 0) > 0, down: (m?.chgPct ?? 0) < 0 }]}>{fmtChgPct(m?.chgPct)}</span>
                 {:else if it.kind === 'add'}
                   <span class="lead"><span class="code">{it.code}</span></span><span class="n add">{t('cmd.addLabel', { code: it.code })}</span>
                 {:else if it.kind === 'scr'}
@@ -390,18 +388,18 @@ onMount(() => {
                   <span class="lead"><svg class="lx-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={WIDGET_INFO[it.id].icon} /></svg><span class="tg">{it.id === widget ? t('wpick.current') : ''}</span></span>
                   <span class="n"><b><Hl text={t(`widget.${it.id}` as Key)} ranges={it.ranges} /></b> <span class="s">{t(`widgetDesc.${it.id}` as Key)}</span></span>
                 {:else if it.kind === 'key'}
-                  {@const r = paneKeyRows[it.index]}
+                  {const r = $derived(paneKeyRows[it.index])}
                   <span class="lead" title={r ? secName(r.sec) : ''}><span class="tg">{r ? secName(r.sec) : ''}</span></span>
                   <span class="n"><Hl text={paneKeys[it.index]?.label ?? ''} ranges={it.ranges} /></span>
                   <Keys keys={paneKeys[it.index]?.keys ?? ''} />
                 {/if}
               </button>
               {#if !title && (it.kind === 'sym' || it.kind === 'add')}
-                {@const on = it.kind === 'sym' && isFav(it.id)}
+                {const on = $derived(it.kind === 'sym' && isFav(it.id))}
                 {#if plus}
-                  <button type="button" class="side" class:full={plus.full} aria-hidden="true" tabindex="-1" title={`${plus.title} (Ctrl+Enter)`} onclick={() => addTo(i)} onmousemove={() => (sel = i)}>＋ {plus.label}</button>
+                  <button type="button" class={['side', { full: plus.full }]} aria-hidden="true" tabindex="-1" title={`${plus.title} (Ctrl+Enter)`} onclick={() => addTo(i)} onmousemove={() => (sel = i)}>＋ {plus.label}</button>
                 {/if}
-                <button type="button" class="side star" class:fav={on} aria-hidden="true" tabindex="-1" title={`${t(on ? 'cmd.favOff' : 'cmd.favOn')} (Ctrl+D)`} onclick={() => fav(i)} onmousemove={() => (sel = i)}>{on ? '★' : '☆'}</button>
+                <button type="button" class={['side star', { fav: on }]} aria-hidden="true" tabindex="-1" title={`${t(on ? 'cmd.favOff' : 'cmd.favOn')} (Ctrl+D)`} onclick={() => fav(i)} onmousemove={() => (sel = i)}>{on ? '★' : '☆'}</button>
               {/if}
             </div>
           {/each}
@@ -413,10 +411,10 @@ onMount(() => {
   <span class="lx-sr" aria-live="polite">{t('dlg.count', { n: flat.length })}</span>
   <div class="lx-desc" aria-live="polite">
     {#if cur}
-      {@const it = cur.it}
+      {const it = $derived(cur.it)}
       {#if it.kind === 'sym'}
-        {@const ins = insOf(it.id)}
-        {@const m = metric(it.id)}
+        {const ins = $derived(insOf(it.id))}
+        {const m = $derived(metric(it.id))}
         <b>{cdOf(it.id)} {nmOf(it.id)}</b>
         <span class="d">
           {t('cmd.symDesc', { mkt: mkt(ins), sector: ins ? (app.settings.lang === 'en' ? ins.sectorEn : ins.sectorJa) : '' })}{#if m}{' · '}{m.yieldTrailing ? t('cmd.yield', { v: `${m.yieldTrailing.toFixed(2)}%` }) : t('cmd.noDiv')}{/if}{#if heldCodes.has(cdOf(it.id))}{' · '}{t('cmd.heldYes')}{/if}
@@ -431,16 +429,16 @@ onMount(() => {
       {:else if it.kind === 'scr'}
         <b>{screenNameOf.get(it.id) ?? ''}</b><span class="d">{t('cmd.screenDesc')}</span><span class="r"><span><Keys keys="Enter" /> {t('cmd.open')}</span></span>
       {:else if it.kind === 'act'}
-        {@const a = palById.get(it.id)}
+        {const a = $derived(palById.get(it.id))}
         <b>{a?.label}</b>
-        <span class="d" class:warn={!!a?.reason}>{a?.reason ? t('cmd.unavailable', { why: t(a.reason as Key) }) : t('cmd.actDesc', { group: t(`agroup.${a?.group ?? 'app'}` as Key) })}</span>
+        <span class={['d', { warn: !!a?.reason }]}>{a?.reason ? t('cmd.unavailable', { why: t(a.reason as Key) }) : t('cmd.actDesc', { group: t(`agroup.${a?.group ?? 'app'}` as Key) })}</span>
         <span class="r">{#if !a?.reason}<span><Keys keys="Enter" /> {t('cmd.run')}</span>{/if}</span>
       {:else if it.kind === 'pane'}
         <b>{t('cmd.changeTo', { name: t(`widget.${it.id}` as Key) })}</b>
         <span class="d">{it.id === widget ? t('cmd.nowType') : paneOutcome(it.id)}</span>
         <span class="r">{#if it.id !== widget}<span><Keys keys="Enter" /> {t('cmd.change')}</span>{/if}</span>
       {:else if it.kind === 'key'}
-        {@const r = paneKeyRows[it.index]}
+        {const r = $derived(paneKeyRows[it.index])}
         <b>{r ? `${secName(r.sec)}: ${r.label[li]}` : ''}</b>
         <span class="d">{t('help.paneKey', { sec: r ? secName(r.sec) : '' })}</span>
         <span class="r"><span><Keys keys="Enter" /> {t('cmd.openHelp')}</span></span>

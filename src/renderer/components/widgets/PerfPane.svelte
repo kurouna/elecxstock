@@ -531,25 +531,25 @@ const empty = $derived(!view.ids.length)
     onshow={show}
   />
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <section class="pf-chartblk" class:focus={app.focus === pane.id && blk === 'chart'} class:loading onclick={() => (blk = 'chart')}>
+  <section class={['pf-chartblk', { focus: app.focus === pane.id && blk === 'chart', loading }]} onclick={() => (blk = 'chart')}>
     <div class="pf-ttl">
       <span class="pf-h num" data-testid="pf-title">{slash(frame.base)}（{weekday(frame.base, app.settings.lang)}）= {view.mode === 'idx' ? '100' : '0%'}</span>
       <span class="pf-m num">〜 {slash(frame.end)}</span>
-      <span class="pf-tag" class:warn={frame.monthly} title={granTip} data-testid="pf-gran">{frame.monthly && frame.monthlyTo ? t('pf.monthly', { m: slash(frame.monthlyTo).slice(0, 7) }) : t('pf.daily')}</span>
+      <span class={['pf-tag', { warn: frame.monthly }]} title={granTip} data-testid="pf-gran">{frame.monthly && frame.monthlyTo ? t('pf.monthly', { m: slash(frame.monthlyTo).slice(0, 7) }) : t('pf.daily')}</span>
       {#if divFrom}<span class="pf-tag warn">{t('pf.divTag', { m: slash(divFrom).slice(0, 7) })}</span>{/if}
       {#if provisional}<span class="pf-tag" title={t('pf.provHint')}>{t('pf.prov')}</span>{/if}
       <span class="pf-r">
         <span class="pf-seg" title="P" role="radiogroup" aria-label="100 / %">
-          <button type="button" role="radio" aria-checked={view.mode === 'idx'} class:on={view.mode === 'idx'} onclick={() => set({ pfMode: 'idx' })}>100</button>
-          <button type="button" role="radio" aria-checked={view.mode === 'pct'} class:on={view.mode === 'pct'} onclick={() => set({ pfMode: 'pct' })}>%</button>
+          <button type="button" role="radio" aria-checked={view.mode === 'idx'} class={{ on: view.mode === 'idx' }} onclick={() => set({ pfMode: 'idx' })}>100</button>
+          <button type="button" role="radio" aria-checked={view.mode === 'pct'} class={{ on: view.mode === 'pct' }} onclick={() => set({ pfMode: 'pct' })}>%</button>
         </span>
         <span class="pf-seg" title="T" role="radiogroup" aria-label={t('pf.total')}>
-          <button type="button" role="radio" aria-checked={!view.total} class:on={!view.total} onclick={() => set({ pfTotal: false })}>{t('pf.price')}</button>
-          <button type="button" role="radio" aria-checked={view.total} class:on={view.total} data-testid="pf-total" onclick={() => set({ pfTotal: true })}>{t('pf.total')}</button>
+          <button type="button" role="radio" aria-checked={!view.total} class={{ on: !view.total }} onclick={() => set({ pfTotal: false })}>{t('pf.price')}</button>
+          <button type="button" role="radio" aria-checked={view.total} class={{ on: view.total }} data-testid="pf-total" onclick={() => set({ pfTotal: true })}>{t('pf.total')}</button>
         </span>
         <span class="pf-seg" title="L" role="radiogroup" aria-label={t('pf.log')}>
-          <button type="button" role="radio" aria-checked={!view.log} class:on={!view.log} onclick={() => set({ pfLog: false })}>{t('pf.linear')}</button>
-          <button type="button" role="radio" aria-checked={view.log} class:on={view.log} onclick={() => set({ pfLog: true })}>{t('pf.log')}</button>
+          <button type="button" role="radio" aria-checked={!view.log} class={{ on: !view.log }} onclick={() => set({ pfLog: false })}>{t('pf.linear')}</button>
+          <button type="button" role="radio" aria-checked={view.log} class={{ on: view.log }} onclick={() => set({ pfLog: true })}>{t('pf.log')}</button>
         </span>
       </span>
     </div>

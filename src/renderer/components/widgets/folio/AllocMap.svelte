@@ -50,11 +50,10 @@ const share = (t: Tile) => t.item.rows.reduce((s, r) => s + r.value, 0) / (total
         {#if t.head}<b class="gh" style:width={`${t.w - 2}px`}><i style:background={bg(t.step)}></i>{label(t.item.key)} <span class="num">{(share(t) * 100).toFixed(0)}% {signPct(t.metric)}</span></b>{/if}
       </div>
     {:else}
-      {@const i = leaves.indexOf(t)}
-      {@const r = t.item.rows[0]!}
+      {const i = $derived(leaves.indexOf(t))}
+      {const r = $derived(t.item.rows[0]!)}
       <div
-        class="tile"
-        class:sel={focused && i === sel}
+        class={['tile', { sel: focused && i === sel }]}
         style:left={`${t.x}px`}
         style:top={`${t.y}px`}
         style:width={`${t.w}px`}

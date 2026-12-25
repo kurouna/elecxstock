@@ -9,7 +9,7 @@ function act(id: number, run: () => void) {
 
 <div class="toasts" aria-live="polite">
   {#each app.toasts as x (x.id)}
-    <div class="toast" class:error={x.kind === 'error'} role={x.kind === 'error' ? 'alert' : 'status'}>
+    <div class={['toast', { error: x.kind === 'error' }]} role={x.kind === 'error' ? 'alert' : 'status'}>
       <span>{x.msg}</span>
       {#if x.action}<button type="button" class="chip" onclick={() => act(x.id, x.action!.run)}>{x.action.label}</button>{/if}
       <button type="button" class="x" aria-label={t('common.close')} onclick={() => (app.toasts = app.toasts.filter((y) => y.id !== x.id))}>✕</button>

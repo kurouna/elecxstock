@@ -62,7 +62,7 @@ onMount(() =>
 
 <!-- 狭いときは優先度の低い順に隠す（Chart.svelte と同じ）。並べ方は指標と一緒に隠し、「⋯」から選べる -->
 <PaneHeader {pane} collapse={820} more={() => [{ id: 'arr', label: t('mtf.arrange'), hint: 'V', run: toggleArr }, ...chartMore(pane)]}>
-  <button type="button" class="star" class:on={isFav(id)} title={`${t('act.fav')} (${keyOf('fav')})`} onclick={() => toggleFav(id)}>★</button>
+  <button type="button" class={['star', { on: isFav(id) }]} title={`${t('act.fav')} (${keyOf('fav')})`} onclick={() => toggleFav(id)}>★</button>
   <button type="button" class="sym" title={`${codeOf(id)} ${nameOf(id)} — ${t('chart.change')} (C)`} onclick={() => changeSymbol(pane)}><span class="code">{codeOf(id)}</span>{nameOf(id)}</button>
   <span class="num px">{px(m?.close)}</span>
   <span class={`num chg ${cls(m?.chgPct, 2)}`}>{sgn(m?.chgPct, 2, '%')}</span>
@@ -76,11 +76,11 @@ onMount(() =>
   <span class="per"><PeriodPicker allowDefault value={pane.state.period as number | undefined} onchange={(v) => patchState(pane, { period: v })} /></span>
   <button type="button" class="chip ind" title={`${t('chart.indTip')} (I)`} onclick={() => chartMenu(pane)}>{t('chart.indShort')}</button>
 </PaneHeader>
-<div class="mtf" class:cols={arr === 'cols'}>
+<div class={['mtf', { cols: arr === 'cols' }]}>
   {#key id}
     {#each [0, 1, 2] as i (i)}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="cell" class:act={i === active && app.focus === pane.id} class:big={i === 0 && arr === 'one2'} onmousedown={() => (active = i)}>
+      <div class={['cell', { act: i === active && app.focus === pane.id, big: i === 0 && arr === 'one2' }]} onmousedown={() => (active = i)}>
         <ChartView {pane} {id} tf={tfs[i] ?? 'D'} active={i === active} onApi={(a) => (views[i] = a)} />
       </div>
     {/each}

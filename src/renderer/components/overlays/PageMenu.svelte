@@ -128,8 +128,7 @@ const hint: Record<Act, string> = {
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-  class="dialog page-menu"
-  class:anchored={!!pos}
+  class={['dialog page-menu', { anchored: !!pos }]}
   style:left={pos ? `${pos.left}px` : null}
   style:top={pos ? `${pos.top}px` : null}
   role="menu"
@@ -145,8 +144,7 @@ const hint: Record<Act, string> = {
       <button
         type="button"
         role="menuitemradio"
-        class="it"
-        class:sel={i === sel}
+        class={['it', { sel: i === sel }]}
         aria-checked={r.page.id === layout.doc.page}
         onclick={() => click(i)}
         onmousemove={() => (sel = i)}
@@ -157,7 +155,7 @@ const hint: Record<Act, string> = {
         <span class="s num">{r.n ?? ''}</span>
       </button>
     {:else}
-      <button type="button" role="menuitem" class="it act" class:sel={i === sel} onclick={() => click(i)} onmousemove={() => (sel = i)}>
+      <button type="button" role="menuitem" class={['it act', { sel: i === sel }]} onclick={() => click(i)} onmousemove={() => (sel = i)}>
         <span class="ck"><Icon name={icon[r.kind]} size={14} /></span>
         <span class="n">{label[r.kind]()}</span>
         {#if r.kind === 'delete' && pendingDel && target?.id === pendingDel}<span class="tag warn">{t('scr.deleteAgain')}</span>{/if}

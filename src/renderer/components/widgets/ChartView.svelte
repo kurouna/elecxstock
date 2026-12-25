@@ -725,7 +725,7 @@ onMount(() => {
 })
 </script>
 
-<div class="body" class:inactive={!active}>
+<div class={['body', { inactive: !active }]}>
   <div class="host" bind:this={host}></div>
   {#if legend}
     <div class="legend">

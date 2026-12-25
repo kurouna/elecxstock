@@ -281,7 +281,7 @@ const sortMark = (id: string) => (sort?.k === id ? (sort.dir > 0 ? ' â–²' : ' â–
 <PaneHeader {pane}>
   <span class="dim">{t(`br.tab.${tab}` as Key)}{drill ? ` â€º ${name(drill)}` : ''}</span>
 </PaneHeader>
-<div class="tabs" role="tablist" use:hscroll>
+<div class="tabs" role="tablist" {@attach hscroll}>
   {#each TABS as x (x)}
     <button type="button" role="tab" aria-selected={x === tab} title={`${t(`br.tab.${x}` as Key)} (G / Ctrl+PageDown)`} onclick={() => setTab(x)}>
       {t(`br.tab.${x}` as Key)}<span class="count num">{tabCount(x)}</span>
@@ -302,11 +302,11 @@ const sortMark = (id: string) => (sort?.k === id ? (sort.dir > 0 ? ' â–²' : ' â–
     <table class="grid">
       <colgroup>{#each shownList as c (c.id)}<col style:width={c.w ? `${c.w}px` : undefined} />{/each}</colgroup>
       <thead>
-        <tr>{#each shownList as c, i (c.id)}<th class:l={c.l} class:cur={i === col && app.focus === pane.id} onclick={() => sortBy(c.id)}>{c.label()}{sortMark(c.id)}</th>{/each}</tr>
+        <tr>{#each shownList as c, i (c.id)}<th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>{c.label()}{sortMark(c.id)}</th>{/each}</tr>
       </thead>
       <tbody>
         {#each listRows as id, i (id)}
-          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class:sel={i === sel} class:stale={app.metrics.get(id)?.stale} data-id={id} onclick={() => { sel = i; send() }}>
+          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class={{ sel: i === sel, stale: app.metrics.get(id)?.stale }} data-id={id} onclick={() => { sel = i; send() }}>
             <RowCells {id} cols={shownList} />
           </tr>
         {/each}
@@ -316,14 +316,14 @@ const sortMark = (id: string) => (sort?.k === id ? (sort.dir > 0 ? ' â–²' : ' â–
     <table class="grid">
       <colgroup>{#each shownTable as c (c.id)}<col style:width={c.w ? `${c.w}px` : undefined} />{/each}</colgroup>
       <thead>
-        <tr>{#each shownTable as c, i (c.id)}<th class:l={c.l} class:cur={i === col && app.focus === pane.id} onclick={() => sortBy(c.id)}>{c.label()}{sortMark(c.id)}</th>{/each}</tr>
+        <tr>{#each shownTable as c, i (c.id)}<th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>{c.label()}{sortMark(c.id)}</th>{/each}</tr>
       </thead>
       <tbody>
         {#each tableRows as r, i (r.key)}
-          <tr class:sel={i === sel} data-key={r.key} ondblclick={() => enter(i)} onclick={() => (sel = i)}>
+          <tr class={{ sel: i === sel }} data-key={r.key} ondblclick={() => enter(i)} onclick={() => (sel = i)}>
             {#each shownTable as c (c.id)}
-              {@const v = c.cell(r, name)}
-              <td class:l={c.l} class={`${c.id === 'name' ? 'name' : ''} ${v.c ?? ''}`}>{v.t}{#if v.u}<span class="unit">{v.u}</span>{/if}</td>
+              {const v = $derived(c.cell(r, name))}
+              <td class={[`${c.id === 'name' ? 'name' : ''} ${v.c ?? ''}`, { l: c.l }]}>{v.t}{#if v.u}<span class="unit">{v.u}</span>{/if}</td>
             {/each}
           </tr>
         {/each}

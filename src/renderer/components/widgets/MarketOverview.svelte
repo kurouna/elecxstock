@@ -134,10 +134,10 @@ onMount(() => {
 </PaneHeader>
 <div class="tiles" bind:this={host}>
   {#each ids as id, i (id)}
-    {@const b = bars[id]}
-    {@const r = ret(id)}
+    {const b = $derived(bars[id])}
+    {const r = $derived(ret(id))}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="tile" class:sel={i === sel} onclick={() => { sel = i; send() }}>
+    <div class={['tile', { sel: i === sel }]} onclick={() => { sel = i; send() }}>
       <div class="h">
         <span class="c">{codeOf(id)}</span><span class="n">{nameOf(id)}</span>
         <span class="p num">{px(b?.close.at(-1), priceDigits(id))}</span><span class={`r num ${cls(r, 2)}`}>{sgn(r, 2, '%')}</span>

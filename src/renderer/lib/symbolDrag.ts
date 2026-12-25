@@ -43,7 +43,7 @@ export function dropOnChart(pane: PaneNode, id: InstrumentId): void {
 
 /**
  * Svelte のアクション: 銘柄を落とせる場所にする。ドラッグが上にある間は data-drop="on" を付ける（見た目は CSS で）
- * 使い方: <div use:symbolDrop={(id) => ...}>。onDrop が null のときは落とせない。
+ * 使い方: <div {@attach fromAction(symbolDrop, () => (id) => ...)}>。onDrop が null のときは落とせない。
  * 入れ子のとき（グリッドの枠とタイル）は、いちばん内側だけが反応するように dragenter / dragleave を止める
  */
 export function symbolDrop(node: HTMLElement, onDrop: ((id: InstrumentId) => void) | null) {

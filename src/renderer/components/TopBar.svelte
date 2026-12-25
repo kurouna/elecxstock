@@ -1,6 +1,7 @@
 <script lang="ts">
 import { isMarketOpen, isTradingDay, jstNow } from '@shared/calendar'
 import { onMount } from 'svelte'
+import { fromAction } from 'svelte/attachments'
 import { doResetSizes, keyOf, runAction } from '../lib/commands'
 import type { Key } from '../lib/i18n'
 import { ink } from '../lib/ink'
@@ -56,7 +57,7 @@ onMount(() => {
 })
 </script>
 
-<header class="top" class:free={IS_FREE} class:haspg={!IS_FREE && layout.doc.active === 'free' && !!pageLabel} style:--caption-w={caption == null ? null : `${caption}px`}>
+<header class={['top', { free: IS_FREE, haspg: !IS_FREE && layout.doc.active === 'free' && !!pageLabel }]} style:--caption-w={caption == null ? null : `${caption}px`}>
   <div class="brand">
     <span class="logo" aria-hidden="true">E</span><span class="name">elecxstock</span>
   </div>
@@ -66,7 +67,7 @@ onMount(() => {
   <nav class="presets" aria-label={t('a11y.layouts')} bind:this={presetsEl}>
     {#each PRESET_IDS as p, i (p)}
       <!-- マイレイアウト（FR-L14）: 表示中のときだけページの名前を出す（長い名前は CSS で切り、全体はツールチップ）。右の ▾ でページのメニュー -->
-      {@const pg = p === 'free' && layout.doc.active === 'free' ? pageLabel : ''}
+      {const pg = $derived(p === 'free' && layout.doc.active === 'free' ? pageLabel : '')}
       <button type="button" data-preset={p} aria-current={layout.doc.active === p} onclick={() => setPreset(p)} title={`${t(`preset.${p}` as Key)}${pg ? ` · ${pg}` : ''}${keyOf(`layout.${p}`) ? ` (${keyOf(`layout.${p}`)})` : ''}`}>
         <span class="lbl">{t(`preset.${p}` as Key)}{#if pg}<span class="pg"> · {pg}</span>{/if}</span><kbd class="keycap">{i + 1}</kbd>
       </button>
@@ -74,7 +75,7 @@ onMount(() => {
         <button type="button" class="page-menu-btn" data-page-menu aria-haspopup="menu" aria-label={t('lay.menu')} title={`${t('lay.menu')} (${keyOf('layouts')})`} onclick={openPageMenu}><Icon name="chevronDown" size={16} /></button>
       {/if}
     {/each}
-    <span class="ink" aria-hidden="true" use:ink={{ key: inkKey, pick: inkPick }}></span>
+    <span class="ink" aria-hidden="true" {@attach fromAction(ink, () => ({ key: inkKey, pick: inkPick }))}></span>
   </nav>
   {/if}
   <!-- 検索欄の左右は窓のドラッグに使う（縮まない。FR-L13） -->
@@ -88,13 +89,13 @@ onMount(() => {
     <!-- アラート（Ctrl+Alt+L と同じ。未読があれば数の札。FR-AL8） -->
     <button type="button" class="ibtn bell" onclick={() => runAction('alerts')} aria-label={t('act.alerts')} title={t('al.bellTip', { key: keyOf('alerts') })}><Icon name="bell" />{#if app.alertsUnread}<span class="unread num">{app.alertsUnread > 99 ? '99+' : app.alertsUnread}</span>{/if}</button>
     <!-- プライバシーモード（Ctrl+Shift+H と同じ。保有の金額と数量を隠す。FR-H12） -->
-    <button type="button" class="ibtn privacy" class:on={app.settings.privacyMode} data-privacy onclick={() => runAction('privacy')} aria-pressed={app.settings.privacyMode} aria-label={t('act.privacy')} title={`${t(app.settings.privacyMode ? 'top.privacyOn' : 'top.privacyOff')} (${keyOf('privacy')})`}><Icon name={app.settings.privacyMode ? 'eyeOff' : 'eye'} /></button>
+    <button type="button" class={['ibtn privacy', { on: app.settings.privacyMode }]} data-privacy onclick={() => runAction('privacy')} aria-pressed={app.settings.privacyMode} aria-label={t('act.privacy')} title={`${t(app.settings.privacyMode ? 'top.privacyOn' : 'top.privacyOff')} (${keyOf('privacy')})`}><Icon name={app.settings.privacyMode ? 'eyeOff' : 'eye'} /></button>
     {/if}
     <!-- 2 枚目以降のモニタ用のフリーのウィンドウを開く（Ctrl+Alt+N と同じ。初期の形を選ぶ） -->
     <button type="button" class="ibtn opt" onclick={() => runAction('newWindow')} aria-label={t('act.newWindow')} title={`${t('act.newWindow')} (${keyOf('newWindow')})`}><Icon name="newWindow" /></button>
     <!-- 押しても変わらないとき（既定のまま・最大化中）は押せない -->
     <button type="button" class="ibtn opt" onclick={doResetSizes} disabled={!!app.maximized || sizesAtDefault()} aria-label={t('top.resetSizes')} title={`${t('top.resetSizes')}${app.maximized ? ` — ${t('top.resetSizesMax')}` : sizesAtDefault() ? ` — ${t('top.resetSizesNone')}` : ` (${keyOf('resetSizes')})`}`}><Icon name="resetSize" /></button>
-    <span class="pill" class:open={market === 'open'}>{t(market === 'open' ? 'market.open' : market === 'holiday' ? 'market.holiday' : 'market.closed')}</span>
+    <span class={['pill', { open: market === 'open' }]}>{t(market === 'open' ? 'market.open' : market === 'holiday' ? 'market.holiday' : 'market.closed')}</span>
     <span class="clock num">{clock} JST</span>
     {#if !IS_FREE}
     <button type="button" class="gear" title={`${t('act.settings')} (${keyOf('settings')})`} aria-label={t('act.settings')} onclick={() => runAction('settings')}>

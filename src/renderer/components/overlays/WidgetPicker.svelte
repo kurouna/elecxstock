@@ -152,9 +152,7 @@ onMount(() => {
           {#each g.cards as c (c.id)}
             <button
               type="button"
-              class="card"
-              class:sel={c.id === sel}
-              class:off={c.disabled}
+              class={['card', { sel: c.id === sel, off: c.disabled }]}
               id="wpick-{c.id}"
               role="option"
               aria-selected={c.id === sel}

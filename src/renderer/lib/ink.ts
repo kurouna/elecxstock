@@ -1,5 +1,5 @@
-// タブの下線を 1 本にして、選んだタブへ滑らせる Svelte のアクション（FR-V9。docs/design-motion.md）。
-// 使い方: 入れ物（position: relative）の中に <span class="ink" use:ink={{ key, pick }}></span> を置く。
+// タブの下線を 1 本にして、選んだタブへ滑らせる Svelte のアクション（置くときは fromAction で attachment にする。FR-V9。docs/design-motion.md）。
+// 使い方: 入れ物（position: relative）の中に <span class="ink" {@attach fromAction(ink, () => ({ key, pick }))}></span> を置く。
 // key（選んだタブ）が変わったときだけ滑らせ、ボタンの幅が変わって測り直すとき（名前・言語・省略 FR-L13・文字の読み込み）は滑らせない。
 // 測る値は offsetLeft・offsetWidth（倍率が掛かっていない px）なので、style の px とそろう（lib/pointer.ts）。
 

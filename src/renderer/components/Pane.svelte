@@ -1,6 +1,7 @@
 <script lang="ts">
 // ペインの入れ物。ウィジェットの例外はそのペインだけを止め、再試行とエラー通知を出す（FR-L8）。
 
+import { fromAction } from 'svelte/attachments'
 import { setFocus } from '../lib/commands'
 import { dropOnChart, symbolDrop } from '../lib/symbolDrag'
 import NewsPane from '../news/NewsPane.svelte'
@@ -50,9 +51,7 @@ function onerror(e: unknown) {
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <section
-  class="pane"
-  class:focused
-  class:maxed={app.maximized === pane.id}
+  class={['pane', { focused, maxed: app.maximized === pane.id }]}
   data-pane-id={pane.id}
   data-widget={pane.widget}
   tabindex="0"
@@ -60,7 +59,7 @@ function onerror(e: unknown) {
   onfocusin={() => (app.focus = pane.id)}
   aria-label={pane.widget}
   bind:this={el}
-  use:symbolDrop={pane.widget === 'chart' || pane.widget === 'mtf' || pane.widget === 'info' ? (id) => dropOnChart(pane, id) : null}
+  {@attach fromAction(symbolDrop, () => (pane.widget === 'chart' || pane.widget === 'mtf' || pane.widget === 'info' ? (id) => dropOnChart(pane, id) : null))}
   ondragover={over}
   ondragleave={(e) => {
     if (!el?.contains(e.relatedTarget as Node)) zone = null

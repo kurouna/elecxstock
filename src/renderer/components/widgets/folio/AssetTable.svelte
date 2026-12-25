@@ -97,9 +97,9 @@ const dim = (codes: string[]) => dimmed(brushed, codes)
     <tbody>
       {#each rows as row, i (row.type === 'g' ? `g:${row.g.key}` : `m:${row.r.key}`)}
         {#if row.type === 'g'}
-          {@const g = row.g}
-          {@const comp = compOf(g)}
-          <tr class="g" class:open={row.open} class:sel={focused && i === sel} class:dim={dim(g.rows.map((r) => r.code))} onclick={() => ontoggle(i)}>
+          {const g = $derived(row.g)}
+          {const comp = $derived(compOf(g))}
+          <tr class={['g', { open: row.open, sel: focused && i === sel, dim: dim(g.rows.map((r) => r.code)) }]} onclick={() => ontoggle(i)}>
             <td><span class="arrow">{row.open ? '▼' : '▶'}</span>{#if acctOfKey(g.key)}<i class="adot" style:background={`var(--acct-${acctOfKey(g.key)})`}></i>{/if}{label(g.key)} <span class="mute n">{lotText(g.rows)}</span></td>
             <td class="c-comp" colspan="3">
               {#if !row.open}
@@ -112,8 +112,8 @@ const dim = (codes: string[]) => dimmed(brushed, codes)
             {@render cells(g.dayPnl, dayRateOf(g), g.value, g.pnl, rateOf(g), g.yoc, null)}
           </tr>
         {:else}
-          {@const r = row.r}
-          <tr class:child={row.child} class:sel={focused && i === sel} class:dim={dim([r.code])} class="pick" onclick={() => onpick(i)}>
+          {const r = $derived(row.r)}
+          <tr class={['pick', { child: row.child, sel: focused && i === sel, dim: dim([r.code]) }]} onclick={() => onpick(i)}>
             <td><span class="mute num">{r.code}</span> <span class="nm">{r.name}</span>{#if group !== 'acct' && multi.has(r.code)}<AcctDots accts={r.accts} />{/if}</td>
             <td class="num c-qty">{secret(r.qty.toLocaleString('ja-JP'))}</td>
             <td class="num c-avg">{Math.round(r.avgCost).toLocaleString('ja-JP')}</td>
@@ -141,8 +141,8 @@ const dim = (codes: string[]) => dimmed(brushed, codes)
 
 <!-- 前日比・評価額・評価損益（棒は欄の左端、数字は右端）・損益率・構成比（棒）・取得利回り -->
 {#snippet cells(day: number, dp: number | null, value: number, pnl: number, rt: number | null, yoc: number | null, parent: { key: string; value: number; rows: unknown[] } | null)}
-  {@const b = pnlBar(pnl, sc)}
-  {@const sh = shareOf(value, total.value)}
+  {const b = $derived(pnlBar(pnl, sc))}
+  {const sh = $derived(shareOf(value, total.value))}
   <td class={`num c-day ${toneOf(day)}`}>{yenFull(day, true)}</td>
   <td class={`num c-dayp ${toneOf(day)}`}>{signPct(dp, 2)}</td>
   <td class="num">{yenFull(value)}</td>

@@ -242,7 +242,7 @@ const status = $derived(statusText(list?.round, news.view?.settings.interval, t 
     </span>
     <span class="grow"></span>
     {#if failed}<span class="err" title={t('news.failedN', { n: failed })}>⚠ {failed}</span>{/if}
-    <span class="meta" class:off={list?.round.offline}>{status}</span>
+    <span class={['meta', { off: list?.round.offline }]}>{status}</span>
     <button type="button" class="chip" aria-pressed={filterOn} title={`${t('news.filter')} (/)`} aria-label={t('news.filter')} onclick={() => (filterOn ? endFilter() : startFilter())}>⌕</button>
   {/if}
 </PaneHeader>
@@ -275,7 +275,7 @@ const status = $derived(statusText(list?.round, news.view?.settings.interval, t 
       </div>
     </div>
   {:else}
-    <div class="nbody" class:side class:prev={showPreview} bind:clientHeight={bodyH} bind:clientWidth={bodyW}>
+    <div class={['nbody', { side, prev: showPreview }]} bind:clientHeight={bodyH} bind:clientWidth={bodyW}>
       <div class="list scroll" bind:this={scroller} role="listbox" aria-label={t('widget.news')} tabindex="-1">
         {#if newer > 0}
           <button type="button" class="newer" onclick={() => { move(0); scroller?.scrollTo({ top: 0 }) }}>{t('news.newer', { n: newer })}</button>
@@ -297,13 +297,11 @@ const status = $derived(statusText(list?.round, news.view?.settings.interval, t 
             {:else if r.kind === 'seen'}
               <div class="seen">{t('news.seen')}</div>
             {:else}
-              {@const f = feedOf(r.item.feed)}
+              {const f = $derived(feedOf(r.item.feed))}
               <!-- 行にはフォーカスを置かない（キーはペインで受ける。クリックで行が枠を持たないように） -->
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
               <div
-                class="row"
-                class:sel={r.index === sel}
-                class:read={read.has(r.item.key)}
+                class={['row', { sel: r.index === sel, read: read.has(r.item.key) }]}
                 role="option"
                 aria-selected={r.index === sel}
                 onclick={() => { move(r.index); setFocus(pane.id) }}
@@ -325,7 +323,7 @@ const status = $derived(statusText(list?.round, news.view?.settings.interval, t 
         {/if}
       </div>
       {#if showPreview}
-        <div class="pv" class:blank={!cur}>
+        <div class={['pv', { blank: !cur }]}>
           {#if cur && curFeed}
             <div class="pm"><span class="nm">{curFeed.name[lang]}</span><span>{rowTime(cur)}</span>{#if cur.link}<span class="host">{hostOf(cur.link)}</span>{/if}</div>
             <div class="pt" lang={curFeed.lang !== lang ? curFeed.lang : undefined}>{cur.title}</div>

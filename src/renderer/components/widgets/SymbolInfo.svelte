@@ -370,7 +370,7 @@ onMount(() =>
 </script>
 
 <PaneHeader {pane}>
-  <button type="button" class="star" class:on={isFav(id)} title={`${t('act.fav')} (${keyOf('fav')})`} onclick={() => toggleFav(id)}>★</button>
+  <button type="button" class={['star', { on: isFav(id) }]} title={`${t('act.fav')} (${keyOf('fav')})`} onclick={() => toggleFav(id)}>★</button>
   <button type="button" class="sym" title={`${t('chart.change')} (C)`} onclick={() => changeSymbol(pane)}><span class="code">{codeOf(id)}</span>{nameOf(id)}</button>
   {#if scrolled}<span class="hp num">{px(m?.close)} <span class={cls(m?.chgPct, 2)}>{sgn(m?.chgPct, 2, '%')}</span></span>{/if}
   <button
@@ -426,7 +426,7 @@ onMount(() =>
         </div>
       {/if}
       {#if extra?.day}
-        {@const d = extra.day}
+        {const d = $derived(extra.day)}
         <div class="ohlc num">
           <span><i>{t('si.open')}</i>{px(d.o)}</span><span><i>{t('si.high')}</i>{px(d.h)}</span><span><i>{t('si.low')}</i>{px(d.l)}</span><span><i>{t('si.prev')}</i>{px(d.prev)}</span>
           <span><i>{t('si.volume')}</i>{shareCount(d.v)}<i class="after">{unitWord}{m?.volRatio != null ? `（${t('si.volRatio', { x: fmt(m.volRatio, 2) })}）` : ''}</i></span>
@@ -483,10 +483,10 @@ onMount(() =>
     {#if extra?.earnings?.next || rights[0]}
       <div class="ev">
         {#if extra?.earnings?.next}
-          <span class="e">{t('si.earnings')} <b class="num">{date(extra.earnings.next)}</b> {extra.earnings.estimate ? t('si.estimated') : t('si.planned')} <span class="left" class:now={daysTo(extra.earnings.next) === 0}>{leftText(extra.earnings.next)}</span></span>
+          <span class="e">{t('si.earnings')} <b class="num">{date(extra.earnings.next)}</b> {extra.earnings.estimate ? t('si.estimated') : t('si.planned')} <span class={['left', { now: daysTo(extra.earnings.next) === 0 }]}>{leftText(extra.earnings.next)}</span></span>
         {/if}
         {#if rights[0]}
-          <span class="e">{t('si.lastCum')} <b class="num">{date(rights[0].lastCum)}</b> {t('si.approx')} <span class="left" class:now={daysTo(rights[0].lastCum) === 0}>{leftText(rights[0].lastCum)}</span></span>
+          <span class="e">{t('si.lastCum')} <b class="num">{date(rights[0].lastCum)}</b> {t('si.approx')} <span class={['left', { now: daysTo(rights[0].lastCum) === 0 }]}>{leftText(rights[0].lastCum)}</span></span>
         {/if}
       </div>
     {/if}
@@ -505,13 +505,13 @@ onMount(() =>
           <div class="stat">
             <div class="k">{t('info.payout')}</div>
             <div class="v num">{fmt(m.payout, 0)}<span class="u">%</span></div>
-            <div class="meter" class:hot={m.payout > 80}><i style:width={`${Math.min(100, m.payout)}%`}></i></div>
+            <div class={['meter', { hot: m.payout > 80 }]}><i style:width={`${Math.min(100, m.payout)}%`}></i></div>
           </div>
         {/if}
       </div>
       {#if extra?.yieldRange && m?.yieldTrailing != null}
-        {@const r = extra.yieldRange}
-        {@const p = pos(m.yieldTrailing, r.lo, r.hi) ?? 50}
+        {const r = $derived(extra.yieldRange)}
+        {const p = $derived(pos(m.yieldTrailing, r.lo, r.hi) ?? 50)}
         <div class="yr">
           <div class="lab"><span>{t('si.yRange', { n: r.years })} <b class="num">{fmt(r.lo, 1)}%</b></span><span><b class="num">{fmt(r.hi, 1)}%</b></span></div>
           <div class="ybar"><span class="track"></span><span class="me" style:left={`${p}%`}></span></div>
@@ -541,21 +541,21 @@ onMount(() =>
           {#if !bars.length}<div class="none muted">{t('info.divNone')}</div>{/if}
           <div class="row">
             {#each bars as b, i (b.key)}
-              {@const h = maxV ? (b.v / maxV) * 100 : 0}
-              <div class="b" class:on={sel === i} onmouseenter={() => (sel = i)}>
+              {const h = $derived(maxV ? (b.v / maxV) * 100 : 0)}
+              <div class={['b', { on: sel === i }]} onmouseenter={() => (sel = i)}>
                 <div class="col">
-                  <i class:latest={b.latest} class:partial={b.partial} class:cut={b.cut} style:height={`${h * 0.86}%`}></i>
-                  <span class="bv num" class:show={showAll || b.latest || i === maxAt || sel === i} style:bottom={`calc(${h * 0.86}% + 1px)`}>{amt(b.v)}</span>
+                  <i class={{ latest: b.latest, partial: b.partial, cut: b.cut }} style:height={`${h * 0.86}%`}></i>
+                  <span class={['bv num', { show: showAll || b.latest || i === maxAt || sel === i }]} style:bottom={`calc(${h * 0.86}% + 1px)`}>{amt(b.v)}</span>
                   {#if sel === i}
-                    <div class="tip" aria-live="polite" class:right={i > bars.length / 2}>
+                    <div class={['tip', { right: i > bars.length / 2 }]} aria-live="polite">
                       {#if mode === 'year'}
-                        {@const y = years[i]!}
+                        {const y = $derived(years[i]!)}
                         <div>{t('info.yearOf', { y: y.year })}{y.partial ? ` · ${t('info.partialYear', { n: y.count })}` : ` · ${t('info.times', { n: y.count })}`}</div>
                         <div>{reit ? t('info.perUnit') : t('info.perShare')} <b class="num">{amt(y.total)}</b></div>
                         {#if y.yoy != null}<div>{t('info.yoyYear')} <b class={y.cut ? 'num cutc' : 'num'}>{sgn(y.yoy, 1, '%')}</b></div>{/if}
                       {:else}
-                        {@const d = events[i]!}
-                        {@const yy = eventYoy(divs, divs.length - events.length + i)}
+                        {const d = $derived(events[i]!)}
+                        {const yy = $derived(eventYoy(divs, divs.length - events.length + i))}
                         <div>{t('info.exDate')} <b class="num">{date(d.date)}</b></div>
                         <div>{reit ? t('info.perUnit') : t('info.perShare')} <b class="num">{amt(b.v)}</b></div>
                         {#if yy != null}<div>{t('info.yoy')} <b class="num">{sgn(yy, 1, '%')}</b></div>{/if}
@@ -573,7 +573,7 @@ onMount(() =>
     </section>
 
     <div class="cw">
-      <div class="cards" class:noheld={!held}>
+      <div class={['cards', { noheld: !held }]}>
         <!-- 値動き: 値段と配当込みの騰落率を同じ表で -->
         <section class="card c-tech">
           <h5>{t('si.price')}<span class="grow"></span><span class="muted" title={t('info.crossNote')}>RSI(14) <span class="num">{fmt(m?.rsi14, 1)}</span> · {m?.gcDays != null && (m.dcDays == null || m.gcDays <= m.dcDays) ? t('info.gcAgo', { n: m.gcDays }) : m?.dcDays != null ? t('info.dcAgo', { n: m.dcDays }) : '—'}</span></h5>
@@ -608,9 +608,9 @@ onMount(() =>
         <section class="card c-al">
           <h5>{t('si.alerts')}<span class="grow"></span><span class="muted">{alerts.length ? t('si.alertsN', { n: alerts.length }) : ''}</span></h5>
           {#each alerts as a (a.id)}
-            {@const met = a.enabled && a.state.met && !a.state.invalid}
+            {const met = $derived(a.enabled && a.state.met && !a.state.invalid)}
             <div class="al">
-              <span class="st" class:met>{!a.enabled ? `○ ${t('al.st.off')}` : a.state.invalid ? `! ${t('al.st.bad')}` : met ? `◎ ${t('al.st.met')}` : `● ${t('al.st.on')}`}</span>
+              <span class={['st', { met }]}>{!a.enabled ? `○ ${t('al.st.off')}` : a.state.invalid ? `! ${t('al.st.bad')}` : met ? `◎ ${t('al.st.met')}` : `● ${t('al.st.on')}`}</span>
               <span class="c">{condsText(a.adjusted ?? a.conditions)}</span>
               <span class="d num">{met ? '' : distanceText(a.distance)}</span>
             </div>

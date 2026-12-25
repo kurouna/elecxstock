@@ -141,7 +141,7 @@ onMount(() => {
 >
   <div class="lx-head">
     <h3>{t('help.title')}</h3>
-    <label class="lx-search" class:keymode={mode === 'key'}>
+    <label class={['lx-search', { keymode: mode === 'key' }]}>
       <svg class="lx-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
       {#if mode === 'text'}
         <input
@@ -173,8 +173,8 @@ onMount(() => {
   </div>
   <div class="lx-scope">
     <span>{t('help.how')}</span>
-    <button type="button" class="lx-chip" class:on={mode === 'text'} aria-pressed={mode === 'text'} tabindex="-1" onclick={() => setMode('text')}>{t('help.byText')}</button>
-    <button type="button" class="lx-chip" class:on={mode === 'key'} aria-pressed={mode === 'key'} tabindex="-1" onclick={() => setMode('key')}>{t('help.byKey')}</button>
+    <button type="button" class={['lx-chip', { on: mode === 'text' }]} aria-pressed={mode === 'text'} tabindex="-1" onclick={() => setMode('text')}>{t('help.byText')}</button>
+    <button type="button" class={['lx-chip', { on: mode === 'key' }]} aria-pressed={mode === 'key'} tabindex="-1" onclick={() => setMode('key')}>{t('help.byKey')}</button>
     <span class="r"><Keys keys="Tab" /> {t('help.toggleHow')}</span>
   </div>
   <div class="hb">
@@ -182,7 +182,7 @@ onMount(() => {
       {#each secs as s, k (s.sec)}
         {#if k === 0 && s.sec === ctx}<span class="ctx">{t('help.ctx')}</span>{/if}
         {#if k === 1 && secs[0]!.sec === ctx}<hr />{/if}
-        <button type="button" tabindex="-1" class:on={cur?.row.sec === s.sec} class:zero={!s.rows.length} title={secName(s.sec)} onclick={() => pickSec(s.sec)}>
+        <button type="button" tabindex="-1" class={{ on: cur?.row.sec === s.sec, zero: !s.rows.length }} title={secName(s.sec)} onclick={() => pickSec(s.sec)}>
           <span class="t">{secName(s.sec)}</span><span class="n">{s.rows.length}</span>
         </button>
       {/each}
@@ -197,14 +197,14 @@ onMount(() => {
               <span class="n">{s.rows.length}</span>
             </div>
             <!-- 行が多い段は、幅があれば小見出しのまとまりごとに 2 段組み -->
-            <div class:cols={s.rows.length >= 8}>
+            <div class={{ cols: s.rows.length >= 8 }}>
               {#each s.blocks as b, bi (bi)}
                 <div class="blk">
                   {#if b.grp[li] !== secName(s.sec)}<div class="sub">{b.grp[li]}</div>{/if}
                   {#each b.items as x (x.i)}
-                    {@const k = rowKeys(x.row, keyOfId, PRESET_IDS)}
+                    {const k = $derived(rowKeys(x.row, keyOfId, PRESET_IDS))}
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
-                    <div class="row" class:sel={x.i === sel} id="help-{x.i}" role="option" aria-selected={x.i === sel} tabindex="-1" onclick={() => ((sel = x.i), (mode === 'key' ? kfield : input)?.focus())}>
+                    <div class={['row', { sel: x.i === sel }]} id="help-{x.i}" role="option" aria-selected={x.i === sel} tabindex="-1" onclick={() => ((sel = x.i), (mode === 'key' ? kfield : input)?.focus())}>
                       <span class="k">
                         {#if k}<Keys keys={k} hit={mode === 'key' ? combo : ''} />{:else}<span class="nokey">{t('help.noKey')}</span>{/if}
                       </span>

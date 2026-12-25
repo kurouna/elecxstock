@@ -15,9 +15,9 @@ const tip = (p: (typeof parts)[number]) => `${accountName(p.acct)} ${(p.share * 
 <div class="ring">
   <svg viewBox="0 0 200 200" role="img" aria-label={t('folio.acctMix')}>
     {#each parts as p, i (p.acct)}
-      {@const am = (p.a0 + p.a1) / 2}
+      {const am = $derived((p.a0 + p.a1) / 2)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <path d={arcPath(p.a0, p.a1, 96, 70, 100, 100, parts.length > 1 ? 0.02 : 0)} fill={`var(--acct-${p.acct})`} class="sl" class:fade={hov >= 0 && hov !== i} style:transform={hov === i && parts.length > 1 ? `translate(${(9 * Math.cos(am)).toFixed(2)}px, ${(9 * Math.sin(am)).toFixed(2)}px)` : 'none'} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}><title>{tip(p)}</title></path>
+      <path d={arcPath(p.a0, p.a1, 96, 70, 100, 100, parts.length > 1 ? 0.02 : 0)} fill={`var(--acct-${p.acct})`} class={['sl', { fade: hov >= 0 && hov !== i }]} style:transform={hov === i && parts.length > 1 ? `translate(${(9 * Math.cos(am)).toFixed(2)}px, ${(9 * Math.sin(am)).toFixed(2)}px)` : 'none'} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}><title>{tip(p)}</title></path>
     {/each}
     <!-- 真ん中は NISA（成長・つみたて・旧）の割合 -->
     <text x="100" y="92" class="c1">NISA</text>
@@ -25,7 +25,7 @@ const tip = (p: (typeof parts)[number]) => `${accountName(p.acct)} ${(p.share * 
   </svg>
   <ul>
     {#each parts as p, i (p.acct)}
-      <li title={tip(p)} class:hov={hov === i} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}><span class="dot" style:background={`var(--acct-${p.acct})`}></span><span class="nm">{accountName(p.acct)}</span><span class="num pc">{(p.share * 100).toFixed(0)}%</span><span class="num mute amt">{manYen(p.value)}</span></li>
+      <li title={tip(p)} class={{ hov: hov === i }} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}><span class="dot" style:background={`var(--acct-${p.acct})`}></span><span class="nm">{accountName(p.acct)}</span><span class="num pc">{(p.share * 100).toFixed(0)}%</span><span class="num mute amt">{manYen(p.value)}</span></li>
     {/each}
   </ul>
 </div>

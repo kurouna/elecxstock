@@ -95,14 +95,14 @@ onMount(() => {
   <div class="big num">{buf.length < 4 ? buf.padEnd(4, '_') : buf}</div>
   <div class="list">
     {#each cand as x, i (x.id)}
-      {@const on = isFav(x.id)}
+      {const on = $derived(isFav(x.id))}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="it" class:sel={i === sel} onclick={() => enter(i, false)} onmousemove={() => (sel = i)}>
+      <div class={['it', { sel: i === sel }]} onclick={() => enter(i, false)} onmousemove={() => (sel = i)}>
         <span class="c">{x.code}</span><span class="n">{app.settings.lang === 'en' && x.nameEn ? x.nameEn : x.nameJa}</span><span class="s">{t(`mkt.${x.market}` as Key)}</span>
         {#if plus}
-          <button type="button" class="side" class:full={plus.full} aria-disabled={plus.full} title={`${plus.title} (Ctrl+Enter)`} onclick={(e) => { e.stopPropagation(); add(i) }}>＋ {plus.label}</button>
+          <button type="button" class={['side', { full: plus.full }]} aria-disabled={plus.full} title={`${plus.title} (Ctrl+Enter)`} onclick={(e) => { e.stopPropagation(); add(i) }}>＋ {plus.label}</button>
         {/if}
-        <button type="button" class="side star" class:fav={on} aria-pressed={on} title={`${t(on ? 'cmd.favOff' : 'cmd.favOn')} (Ctrl+D)`} aria-label={t(on ? 'cmd.favOff' : 'cmd.favOn')} onclick={(e) => { e.stopPropagation(); fav(i) }}>{on ? '★' : '☆'}</button>
+        <button type="button" class={['side star', { fav: on }]} aria-pressed={on} title={`${t(on ? 'cmd.favOff' : 'cmd.favOn')} (Ctrl+D)`} aria-label={t(on ? 'cmd.favOff' : 'cmd.favOn')} onclick={(e) => { e.stopPropagation(); fav(i) }}>{on ? '★' : '☆'}</button>
       </div>
     {:else}
       <div class="it muted">{buf ? t('jump.none') : t('jump.next')}</div>

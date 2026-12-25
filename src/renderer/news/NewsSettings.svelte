@@ -113,24 +113,24 @@ const groupLabel = (g: NewsFeed['group']) => t(`news.tab.${g}` as Key)
   <div class="field">
     <span>{t('set.news.interval')}</span>
     <span class="row">
-      <input class="iv" class:bad={ivBad} bind:value={ivText} inputmode="numeric" aria-label={t('set.news.interval')} disabled={locked} onchange={applyInterval} onkeydown={(e) => e.key === 'Enter' && !composing(e) && applyInterval()} />
+      <input class={['iv', { bad: ivBad }]} bind:value={ivText} inputmode="numeric" aria-label={t('set.news.interval')} disabled={locked} onchange={applyInterval} onkeydown={(e) => e.key === 'Enter' && !composing(e) && applyInterval()} />
       {#each [5, 10, 30, 60] as m (m)}<button type="button" class="chip" aria-pressed={s.interval === m} disabled={locked} onclick={() => { ivText = String(m); applyInterval() }}>{m}</button>{/each}
-      <span class="muted small" class:warn={ivBad}>{ivBad ? t('set.news.intervalBad') : ivNote || t('set.news.intervalHint')}</span>
+      <span class={['muted small', { warn: ivBad }]}>{ivBad ? t('set.news.intervalBad') : ivNote || t('set.news.intervalHint')}</span>
     </span>
   </div>
   </section>
   <section class="card2">
   <h4>{t('set.news.feeds')}</h4>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-  <div class="feeds" class:dim={locked || s.enabled !== true} tabindex="0" role="listbox" aria-label={t('set.news.feeds')} bind:this={box} onkeydown={feedKey}>
+  <div class={['feeds', { dim: locked || s.enabled !== true }]} tabindex="0" role="listbox" aria-label={t('set.news.feeds')} bind:this={box} onkeydown={feedKey}>
     {#each groups as g (g.lang)}
       {#if g.feeds.length}
         <div class="sh"><b>{t(`set.news.lang.${g.lang}` as Key)}</b>{#if g === groups[0]}<span>{t('set.news.feedsHint')}</span>{/if}</div>
         {#each g.feeds as f (f.id)}
-          {@const st = statusOf(f.id)}
-          {@const on = feedOn(f, s, lang)}
-          {@const i = flat.indexOf(f)}
-          <div class="frow" class:sel={i === fsel} role="option" aria-selected={i === fsel} tabindex="-1" onclick={() => ((fsel = i), box?.focus({ preventScroll: true }))} onkeydown={() => {}}>
+          {const st = $derived(statusOf(f.id))}
+          {const on = $derived(feedOn(f, s, lang))}
+          {const i = $derived(flat.indexOf(f))}
+          <div class={['frow', { sel: i === fsel }]} role="option" aria-selected={i === fsel} tabindex="-1" onclick={() => ((fsel = i), box?.focus({ preventScroll: true }))} onkeydown={() => {}}>
             <Switch {on} label={f.name[lang]} disabled={locked} tabindex={-1} onchange={() => toggleFeed(f)} />
             <span class="src">{f.short}</span>
             <span class="nm"><span class="nmt">{f.name[lang]}</span>
@@ -141,7 +141,7 @@ const groupLabel = (g: NewsFeed['group']) => t(`news.tab.${g}` as Key)
               {#if s.feeds[f.id] != null}<small class="badge">{t('set.news.badge.changed')}</small>{/if}
             </span>
             <span class="gp">{groupLabel(f.group)}</span>
-            <span class="st" class:bad={!!st?.error}>
+            <span class={['st', { bad: !!st?.error }]}>
               {#if st?.error}{err(st.error)}{#if st.retryAt} · {t('news.err.retry', { t: hm(st.retryAt) })}{/if}{:else if st?.okAt}{t('set.news.okAt', { t: hm(st.okAt), n: st.count })}{:else if on}{t('set.news.never')}{/if}
             </span>
           </div>

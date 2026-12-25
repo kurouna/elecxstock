@@ -43,8 +43,8 @@ const cur = $derived(cursor ? path.find((p) => p.m === cursor) : undefined)
     <span class="muted">{ydT('yd.ov.sub', reit)}</span>
     <span class="grow"></span>
     <span class="yd-seg" role="radiogroup" aria-label={t('yd.spanLabel')} title={`${t('yd.spanLabel')} (N)`}>
-      <button type="button" role="radio" aria-checked={span === 5} class:on={span === 5} onclick={() => onspan(5)}>{t('yd.span5')}</button>
-      <button type="button" role="radio" aria-checked={span === 'max'} class:on={span === 'max'} onclick={() => onspan('max')}>{t('yd.spanMax')}</button>
+      <button type="button" role="radio" aria-checked={span === 5} class={{ on: span === 5 }} onclick={() => onspan(5)}>{t('yd.span5')}</button>
+      <button type="button" role="radio" aria-checked={span === 'max'} class={{ on: span === 'max' }} onclick={() => onspan('max')}>{t('yd.spanMax')}</button>
     </span>
     <button type="button" class="yd-close" onclick={onclose}>{t('yd.ov.close')} Esc</button>
   </div>

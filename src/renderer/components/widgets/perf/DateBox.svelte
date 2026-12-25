@@ -53,23 +53,23 @@ const popPos = (f: 'base' | 'end') => {
 const presetLabel = (n: number) => (n === 0 ? t('pf.ytd') : t('pf.years', { n }))
 </script>
 
-<section class="pf-date" class:focus={focused} data-testid="pf-date">
+<section class={['pf-date', { focus: focused }]} data-testid="pf-date">
   <div class="pf-dl">{t('pf.base')}</div>
-  <button type="button" class="pf-field" class:sel={field === 'base'} bind:this={baseEl} data-pf-field="base" data-testid="pf-base" onclick={() => onfield('base')}>
+  <button type="button" class={['pf-field', { sel: field === 'base' }]} bind:this={baseEl} data-pf-field="base" data-testid="pf-base" onclick={() => onfield('base')}>
     <span class="pf-d num">{slash(base)}</span><span class="pf-w">{weekday(base, lang)}</span><span class="pf-cal" aria-hidden="true">▾</span>
   </button>
-  <button type="button" class="pf-field end" class:sel={field === 'end'} bind:this={endEl} data-pf-field="end" data-testid="pf-end" onclick={() => onfield('end')}>
+  <button type="button" class={['pf-field end', { sel: field === 'end' }]} bind:this={endEl} data-pf-field="end" data-testid="pf-end" onclick={() => onfield('end')}>
     <span class="pf-d num">〜 {slash(end)}</span><span class="pf-w">{endIsToday ? t('pf.today') : weekday(end, lang)}</span><span class="pf-cal" aria-hidden="true">▾</span>
   </button>
-  <div class="pf-snap" class:warn data-testid="pf-snap">{notes}</div>
+  <div class={['pf-snap', { warn }]} data-testid="pf-snap">{notes}</div>
   <div class="pf-chips">
     {#each PF_PRESETS as n, i (n)}
-      <button type="button" class:on={preset === i} title={`${presetLabel(n)} (Alt+${i + 1})`} onclick={() => onpreset(i)}>{presetLabel(n)}</button>
+      <button type="button" class={{ on: preset === i }} title={`${presetLabel(n)} (Alt+${i + 1})`} onclick={() => onpreset(i)}>{presetLabel(n)}</button>
     {/each}
   </div>
   {#if cal}
     {#key cal}
-      {@const pos = popPos(cal)}
+      {const pos = $derived(popPos(cal))}
       <div class="pf-popat" style:top={`${pos.top}px`} style:left={`${pos.left}px`}>
         <DatePop bind:this={pop} field={cal} chosen={cal === 'base' ? base : end} other={cal === 'base' ? end : base} {limits} {onpick} {onclose} />
       </div>

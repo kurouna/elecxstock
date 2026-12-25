@@ -269,7 +269,7 @@ onMount(() => (kind === 'screen' ? (canSymbol ? kindEl : scrEl) : rows[0])?.focu
       </div>
     {:else}
     {#each conds as c, i (i)}
-      {@const f = FIELD_BY_ID.get(c.field)}
+      {const f = $derived(FIELD_BY_ID.get(c.field))}
       <div class="f">
         <span class="lb">{i === 0 ? t('al.cond') : t('al.and')}</span>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -329,7 +329,7 @@ onMount(() => (kind === 'screen' ? (canSymbol ? kindEl : scrEl) : rows[0])?.focu
       <input name="note" class="note" bind:value={note} maxlength="200" autocomplete="off" />
     </label>
     {#if adjustedNote}<div class="adj muted">{t('al.splitTip', { v: adjustedNote })}</div>{/if}
-    <div class="nowline" class:met={nowLine === t('al.nowMet')}>{error ?? nowLine}</div>
+    <div class={['nowline', { met: nowLine === t('al.nowMet') }]}>{error ?? nowLine}</div>
   </div>
   <div class="actions">
     <button type="button" class="btn" onclick={cancel}>{t('common.cancel')}</button>

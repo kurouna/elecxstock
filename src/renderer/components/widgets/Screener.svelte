@@ -444,19 +444,19 @@ $effect(() => {
   {#if dirty}<span class="dirty">● {t('scr.modified')}</span>{/if}
   <button type="button" class="ibtn" aria-label={t('scr.save')} title={`${t('scr.save')} (Ctrl+S)`} disabled={!dirty} onclick={() => saveScreen(pane)}><Icon name="save" /></button>
   <button type="button" class="ibtn" aria-label={t('scr.saveAsLabel')} title={`${t('scr.saveAsLabel')} (Ctrl+Shift+S)`} onclick={() => saveScreenAs(pane)}><Icon name="saveAs" /></button>
-  <button type="button" class="toggle" class:on={starOnly} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={toggleStarOnly}><span class="box"></span>★</button>
+  <button type="button" class={['toggle', { on: starOnly }]} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={toggleStarOnly}><span class="box"></span>★</button>
   <button type="button" class="ibtn" aria-label={t('scr.openGrid')} title={`${t('scr.openGridTip')} (${keyOf('openGrid')})`} onclick={openInGrid}><Icon name="grid" /></button>
 </PaneHeader>
 <div class="conds">
   {#each conds as c, i (i)}
-    {@const f = FIELD_BY_ID.get(c.field)}
-    <div class="cond" class:focus={i === ci && app.focus === pane.id} class:invalid={result?.invalid.includes(i)} title={result?.invalid.includes(i) ? t('scr.invalid') : (f?.description?.[app.settings.lang] ?? '')}>
-      <button type="button" class="and" class:or={c.or && i > 0} title={`${t('scr.andOrTip')} (A)`} onclick={() => toggleOr(i)}>{i ? (c.or ? t('scr.or') : t('scr.and')) : ''}</button>
+    {const f = $derived(FIELD_BY_ID.get(c.field))}
+    <div class={['cond', { focus: i === ci && app.focus === pane.id, invalid: result?.invalid.includes(i) }]} title={result?.invalid.includes(i) ? t('scr.invalid') : (f?.description?.[app.settings.lang] ?? '')}>
+      <button type="button" class={['and', { or: c.or && i > 0 }]} title={`${t('scr.andOrTip')} (A)`} onclick={() => toggleOr(i)}>{i ? (c.or ? t('scr.or') : t('scr.and')) : ''}</button>
       <button type="button" class="f" title={`${t('scr.changeField')} (F)`} onclick={() => { ci = i; void changeField(i) }}>{f ? f.label[app.settings.lang] : c.field}</button>
       <button type="button" class="op" onclick={() => flipOp(i)}>{opLabel(c.op)}</button>
       <button type="button" class="v" onclick={() => { ci = i; void typeValue(i) }}>{showValue(c)}</button>
       {#if canIncludeMissing(f)}
-        <button type="button" class="toggle miss" class:on={c.includeMissing} title={t('scr.missing')} onclick={() => update(i, { ...c, includeMissing: !c.includeMissing })}><span class="box"></span></button>
+        <button type="button" class={['toggle miss', { on: c.includeMissing }]} title={t('scr.missing')} onclick={() => update(i, { ...c, includeMissing: !c.includeMissing })}><span class="box"></span></button>
       {:else}<span></span>{/if}
       <button type="button" class="mv" aria-label={t('scr.moveUp')} title={`${t('scr.moveUp')} (Alt+↑)`} disabled={i === 0} onclick={() => moveCond(i, -1)}>↑</button>
       <button type="button" class="mv" aria-label={t('scr.moveDown')} title={`${t('scr.moveDown')} (Alt+↓)`} disabled={i === conds.length - 1} onclick={() => moveCond(i, 1)}>↓</button>
@@ -479,15 +479,15 @@ $effect(() => {
     <thead>
       <tr>
         {#each cols as c, i (c.id)}
-          <th class:l={c.l} class:cur={i === col && ci < 0 && app.focus === pane.id} onclick={() => sortBy(c.id)}>{c.label()}{sort.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+          <th class={{ l: c.l, cur: i === col && ci < 0 && app.focus === pane.id }} onclick={() => sortBy(c.id)}>{c.label()}{sort.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
         {/each}
       </tr>
     </thead>
     <tbody>
       {#if start > 0}<tr class="spacer" style:height={`${start * ROW}px`}><td colspan={cols.length}></td></tr>{/if}
       {#each rows.slice(start, end) as id, k (id)}
-        {@const i = start + k}
-        <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class:sel={i === sel} class:multi={anchor >= 0 && i >= lo && i <= hi} class:stale={app.metrics.get(id)?.stale} onclick={(e) => { if (e.shiftKey) { if (anchor < 0) anchor = sel } else anchor = -1; sel = i; ci = -1; send() }}>
+        {const i = $derived(start + k)}
+        <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class={{ sel: i === sel, multi: anchor >= 0 && i >= lo && i <= hi, stale: app.metrics.get(id)?.stale }} onclick={(e) => { if (e.shiftKey) { if (anchor < 0) anchor = sel } else anchor = -1; sel = i; ci = -1; send() }}>
           <RowCells {id} {cols} />
         </tr>
       {/each}

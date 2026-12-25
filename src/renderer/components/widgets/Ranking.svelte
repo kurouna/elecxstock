@@ -128,7 +128,7 @@ const mkLabel = (i: number) => (MARKETS[i] ?? []).map((m) => t(`mkt.${m}` as Key
   <button type="button" class="chip" title={`${t('rank.dir')} (Shift+S)`} onclick={() => change({ dir: -dir })}>{dir < 0 ? `▼ ${t('rank.top')}` : `▲ ${t('rank.bottom')}`}</button>
   <button type="button" class="chip" title={`${t('rank.market')} (G / Shift+G)`} onclick={() => change({ mk: (mk + 1) % MARKETS.length })}>{mkLabel(mk)}</button>
   <span class="grow"></span>
-  <button type="button" class="toggle" class:on={starOnly} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={() => change({ starOnly: !starOnly })}><span class="box"></span>★</button>
+  <button type="button" class={['toggle', { on: starOnly }]} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={() => change({ starOnly: !starOnly })}><span class="box"></span>★</button>
 </div>
 <div class="scroll body" bind:this={scroller}>
   {#if !rows.length}
@@ -136,10 +136,10 @@ const mkLabel = (i: number) => (MARKETS[i] ?? []).map((m) => t(`mkt.${m}` as Key
   {:else}
     <table class="grid">
       <colgroup><col style:width="36px" />{#each cols as c (c.id)}<col style:width={c.w ? `${c.w}px` : undefined} />{/each}</colgroup>
-      <thead><tr><th>#</th>{#each cols as c (c.id)}<th class:l={c.l}>{c.label()}</th>{/each}</tr></thead>
+      <thead><tr><th>#</th>{#each cols as c (c.id)}<th class={{ l: c.l }}>{c.label()}</th>{/each}</tr></thead>
       <tbody>
         {#each rows as id, i (id)}
-          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class:sel={i === sel} onclick={() => { sel = i; send() }}>
+          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class={{ sel: i === sel }} onclick={() => { sel = i; send() }}>
             <td class="dim rk">{i + 1}</td>
             <RowCells {id} cols={cols} />
           </tr>

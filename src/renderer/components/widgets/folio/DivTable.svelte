@@ -74,8 +74,8 @@ const dpsW = $derived(Math.max(1, ...rows.map((r) => (r.type === 'g' ? 0 : dpsTe
     <tbody>
       {#each rows as row, i (row.type === 'g' ? `g:${row.g.key}` : `m:${row.r.code}/${row.r.accts.join(',')}`)}
         {#if row.type === 'g'}
-          {@const g = row.g}
-          <tr class="g" class:open={row.open} class:sel={focused && i === sel} class:dim={dim(g.rows.map((r) => r.code))} onclick={() => ontoggle(i)}>
+          {const g = $derived(row.g)}
+          <tr class={['g', { open: row.open, sel: focused && i === sel, dim: dim(g.rows.map((r) => r.code)) }]} onclick={() => ontoggle(i)}>
             <td><span class="arrow">{row.open ? '▼' : '▶'}</span>{label(g.key)} <span class="mute n">{lotText(g.rows)}</span></td>
             <td class="c-mo"></td>
             <td class="num">{@render share(g.annual)}</td>
@@ -92,8 +92,8 @@ const dpsW = $derived(Math.max(1, ...rows.map((r) => (r.type === 'g' ? 0 : dpsTe
             <td class="c-po"></td>
           </tr>
         {:else}
-          {@const r = row.r}
-          <tr class:child={row.child} class:sel={focused && i === sel} class:dim={dim([r.code])} class:sold={r.sold} class="pick" onclick={() => onpick(i)}>
+          {const r = $derived(row.r)}
+          <tr class={['pick', { child: row.child, sel: focused && i === sel, dim: dim([r.code]), sold: r.sold }]} onclick={() => onpick(i)}>
             <td><span class="mute num">{r.code}</span> <span class="nm">{r.name}</span>{#if group !== 'acct' && multi.has(r.code)}<AcctDots accts={r.accts} />{/if}{#if r.sold}<span class="tag">{t(r.soldHere ? 'folio.fx.soldHere' : 'folio.fx.sold')}</span>{/if}{#if r.special}<span class="tag warn" title={t('folio.specialTip')}>{t('folio.special')}</span>{/if}</td>
             <td class="c-mo num mute">{r.months.length ? t('folio.months', { m: r.months.join('・') }) : '—'}</td>
             <td class="num">{@render share(r.annual)}</td>
@@ -121,7 +121,7 @@ const dpsW = $derived(Math.max(1, ...rows.map((r) => (r.type === 'g' ? 0 : dpsTe
 {/snippet}
 <!-- 棒（左）と額（右寄せ・同じ幅）を 1 つの箱にし、どの行でも棒の左端と額の右端がそろうようにする。分類の行は額の欄を空けておく -->
 {#snippet spark(d: number[], last = 'up', v = '')}
-  {@const mx = Math.max(1e-9, ...d)}
+  {const mx = $derived(Math.max(1e-9, ...d))}
   <span class="dpsc"><svg class="dps" width="57" height="16" aria-hidden="true">
     {#each d as x, i (i)}<rect x={i * 12} y={16 - Math.max(1.5, (x / mx) * 15)} width="9" height={Math.max(1.5, (x / mx) * 15)} rx="1" class={i === d.length - 1 ? last : 'base'} />{/each}
   </svg><span class="num mute dv" style:width={`${dpsW}ch`}>{v}</span></span>

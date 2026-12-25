@@ -37,8 +37,8 @@ function key(e: KeyboardEvent) {
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <span class="seg-{variant === 'stack' ? 'card stack' : variant}" role="group" aria-label={label} bind:this={el} onkeydown={key}>
   {#each options as o (o.v)}
-    {@const on = o.v === value}
-    <button type="button" class:on aria-pressed={on} tabindex={on ? 0 : -1} data-primary={on ? '' : undefined} onclick={() => onchange(o.v)}>
+    {const on = $derived(o.v === value)}
+    <button type="button" class={{ on }} aria-pressed={on} tabindex={on ? 0 : -1} data-primary={on ? '' : undefined} onclick={() => onchange(o.v)}>
       {#if item}{@render item(o)}{:else}{o.label}{/if}
     </button>
   {/each}

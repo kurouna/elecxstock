@@ -46,8 +46,7 @@ const outside = (e: PointerEvent) => {
     <span class="muted" data-testid="yd-span">{span}</span>
     <button
       type="button"
-      class="yd-i"
-      class:on={shown}
+      class={['yd-i', { on: shown }]}
       aria-label={t('yd.tip.title')}
       aria-expanded={shown}
       title={shown ? undefined : `${t('yd.tip.title')} (?)`}

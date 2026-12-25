@@ -171,7 +171,7 @@ function onmove(e: MouseEvent) {
         <text class="ax" x={pad.l - 6} y={Y(v) + 3.5} text-anchor="end">{pfTick(v, mode)}</text>
       {/each}
       {#each tTicks as k, i (k.d)}
-        {@const x = X(k.d)}
+        {const x = $derived(X(k.d))}
         <line x1={x} x2={x} y1={pad.t} y2={h - pad.b} stroke="var(--chart-grid)" />
         {#if tShow[i] && (!cross || Math.abs(x - cx) > 60)}<text class="ax" x={x} y={h - 7} text-anchor="middle">{k.label}</text>{/if}
       {/each}
@@ -180,21 +180,21 @@ function onmove(e: MouseEvent) {
       <rect fill="var(--panel)" opacity="0.92" x={pad.l + 4} y={pad.t} width={baseText.length * 6.6 + 10} height="16" rx="2" />
       <text class="ax dim" x={pad.l + 8} y={pad.t + 12}>{baseText}</text>
       {#if frame.stitch}
-        {@const sx = X(frame.stitch)}
+        {const sx = $derived(X(frame.stitch))}
         <line x1={sx} x2={sx} y1={h - pad.b - 6} y2={h - pad.b} stroke="var(--warn)" />
         <text class="ax warn" x={sx + 4} y={h - pad.b - 8}>{t('pf.stitch')}</text>
       {/if}
       <clipPath id={clipId}><rect x={pad.l} y={pad.t - 2} width={iw + 4} height={ih + 4} /></clipPath>
       <g clip-path={`url(#${clipId})`}>
         {#each paths as p, i (p.id)}
-          {@const l = lines[i]!}
-          {@const s = strokeOf(l)}
+          {const l = $derived(lines[i]!)}
+          {const s = $derived(strokeOf(l))}
           <path d={p.d} data-id={l.id} fill="none" stroke={s.color} stroke-width={s.width} stroke-dasharray={l.dash ? '6 3' : undefined} stroke-linejoin="round" opacity={s.opacity} />
         {/each}
       </g>
       {#each labels as x (x.l.id)}
-        {@const s = strokeOf(x.l)}
-        {@const lx = w - pad.r + 18}
+        {const s = $derived(strokeOf(x.l))}
+        {const lx = $derived(w - pad.r + 18)}
         <path d={`M${x.ex + 3} ${x.y0} L${lx - 8} ${x.y}`} stroke={x.l.color} stroke-width="1" fill="none" opacity={s.opacity < 1 ? 0.3 : 0.7} />
         <circle cx={lx - 4} cy={x.y} r="3.5" fill={s.opacity < 1 ? 'var(--line-strong)' : x.l.color} />
         <text class="lbl" data-label={x.l.id} x={lx + 3} y={x.y + 4} opacity={s.opacity < 1 ? 0.5 : 1}>{fitLabel(x.l.label, pfValue(x.v, mode), labelTextW)} <tspan class="lv">{pfValue(x.v, mode)}</tspan></text>
@@ -207,7 +207,7 @@ function onmove(e: MouseEvent) {
           {/each}
           <rect x={boxLeft} y={pad.t + 22} width={boxW} height={10 + crossItems.length * 16} rx="3" fill="var(--panel-2)" stroke="var(--line-strong)" opacity="0.96" />
           {#each crossItems as x, j (x.l.id)}
-            {@const yy = pad.t + 38 + j * 16}
+            {const yy = $derived(pad.t + 38 + j * 16)}
             <circle cx={boxLeft + 10} cy={yy - 4} r="3.5" fill={strokeOf(x.l).color} />
             <text class="lbl sm" x={boxLeft + 19} y={yy}>{fitLabel(x.l.label, pfValue(x.v, mode), boxW - 27)}</text>
             <text class="ax val" data-cross={x.l.id} x={boxLeft + boxW - 8} y={yy} text-anchor="end">{pfValue(x.v, mode)}</text>

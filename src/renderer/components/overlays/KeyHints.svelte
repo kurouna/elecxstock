@@ -16,7 +16,7 @@ let {
   {#each items as [k, l] (`${k} ${l}`)}<span class="kh"><Keys keys={k} /> {l}</span>{/each}
 {/snippet}
 
-{#if inline}{@render list()}{:else}<div class="dkeys" class:start={align === 'start'}>{@render list()}</div>{/if}
+{#if inline}{@render list()}{:else}<div class={['dkeys', { start: align === 'start' }]}>{@render list()}</div>{/if}
 
 <style>
   .dkeys {

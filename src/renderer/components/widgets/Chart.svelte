@@ -63,7 +63,7 @@ async function saveImage() {
 
 <!-- 狭いときは優先度の低い順に隠す: 表示期間 → 指標 → D/W/M（1 つのチップに） → 前日比 → 終値。銘柄は最後まで残す -->
 <PaneHeader {pane} collapse={820} more={() => chartMore(pane, () => void saveImage())}>
-  <button type="button" class="star" class:on={isFav(id)} title={`${t('act.fav')} (${keyOf('fav')})`} onclick={() => toggleFav(id)}>★</button>
+  <button type="button" class={['star', { on: isFav(id) }]} title={`${t('act.fav')} (${keyOf('fav')})`} onclick={() => toggleFav(id)}>★</button>
   <button type="button" class="sym" title={`${codeOf(id)} ${nameOf(id)} — ${t('chart.change')} (C)`} onclick={() => changeSymbol(pane)}><span class="code">{codeOf(id)}</span>{nameOf(id)}</button>
   <span class="num px">{px(m?.close)}</span>
   <span class={`num chg ${cls(m?.chgPct, 2)}`}>{sgn(m?.chgPct, 2, '%')}</span>

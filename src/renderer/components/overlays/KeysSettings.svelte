@@ -121,7 +121,7 @@ onMount(() => () => {
       <svg class="lx-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
       <input bind:this={search} bind:value={q} placeholder={t('keys.search')} aria-label={t('keys.search')} oninput={() => (sel = 0)} />
     </label>
-    <button type="button" class="lx-chip" class:on={onlyChanged} aria-pressed={onlyChanged} onclick={() => ((onlyChanged = !onlyChanged), (sel = 0))}>{t('keys.onlyChanged')}<span class="n">{changedCount}</span></button>
+    <button type="button" class={['lx-chip', { on: onlyChanged }]} aria-pressed={onlyChanged} onclick={() => ((onlyChanged = !onlyChanged), (sel = 0))}>{t('keys.onlyChanged')}<span class="n">{changedCount}</span></button>
     <button type="button" class="btn" onclick={resetAll}>{t('keys.reset')}…</button>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -139,9 +139,9 @@ onMount(() => () => {
       <section class="kgrp" role="group" aria-label={t(`agroup.${g.key}` as Key)}>
         <div class="h4" aria-hidden="true">{t(`agroup.${g.key}` as Key)}</div>
         {#each g.items as r (r.a.id)}
-          {@const on = r.i === sel}
+          {const on = $derived(r.i === sel)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <div class="krow" class:sel={on} id="key-{r.a.id}" role="option" aria-selected={on} tabindex="-1" onclick={() => ((sel = r.i), (clash = null), (recording = true), box?.focus({ preventScroll: true }))}>
+          <div class={['krow', { sel: on }]} id="key-{r.a.id}" role="option" aria-selected={on} tabindex="-1" onclick={() => ((sel = r.i), (clash = null), (recording = true), box?.focus({ preventScroll: true }))}>
             <span class="k">
               {#if recording && on}
                 <span class="rec">{clash ? clash.key : t('keys.pressing')}</span>
@@ -155,7 +155,7 @@ onMount(() => () => {
               {#if custom(r.a.id)}<span class="mod" aria-hidden="true"></span>{/if}<Hl text={r.a.label} ranges={r.ranges} />
               {#if custom(r.a.id)}<span class="def">{t('set.defaultIs', { v: r.a.def || '—' })}</span>{/if}
             </span>
-            <button type="button" class="rst" class:on={custom(r.a.id)} tabindex="-1" title={t('set.resetRow', { v: r.a.def || '—' })} aria-label={t('set.resetRow', { v: r.a.def || '—' })} onclick={(e) => (e.stopPropagation(), stopRecording(), setKey(r.a.id, null))}>↺</button>
+            <button type="button" class={['rst', { on: custom(r.a.id) }]} tabindex="-1" title={t('set.resetRow', { v: r.a.def || '—' })} aria-label={t('set.resetRow', { v: r.a.def || '—' })} onclick={(e) => (e.stopPropagation(), stopRecording(), setKey(r.a.id, null))}>↺</button>
             {#if recording && on && clash}
               <span class="cf" role="alert">{t('keys.conflictInline', { key: clash.key, name: clash.others.map((c) => c.label).join('・') })}</span>
             {/if}

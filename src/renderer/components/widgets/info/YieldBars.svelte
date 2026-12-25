@@ -17,7 +17,7 @@ const rows = $derived([
 <div class="yd-bars" data-testid="yd-bars">
   <div class="yd-axis"><span></span><span class="yd-axw"><span>{t('yd.axisDown')}</span><span>{t('yd.axisUp')}</span></span><span></span></div>
   {#each rows as r (r.key)}
-    {@const wd = barWidth(r.push, s)}
+    {const wd = $derived(barWidth(r.push, s))}
     <div class="yd-row" data-bar={r.key}>
       <span class="yd-k">{r.label}</span>
       <span class="yd-track"><i style:left={`${r.push >= 0 ? 50 : 50 - wd}%`} style:width={`${wd}%`} style:background={r.color}></i><i class="yd-mid"></i></span>

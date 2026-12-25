@@ -6,6 +6,7 @@ import { type ShownLine, tileLines } from '@shared/drawings'
 import type { Bars, Condition, InstrumentId, MetricsRow, Timeframe } from '@shared/types'
 import { yieldLines } from '@shared/yieldLines'
 import { onMount } from 'svelte'
+import { fromAction } from 'svelte/attachments'
 import { addToListDialog, keyOf, setFocus } from '../../lib/commands'
 import { drawingsState, ensureDrawings } from '../../lib/drawings/store.svelte'
 import { cls, fmt, px, sgn } from '../../lib/format'
@@ -549,13 +550,13 @@ const SRC_OPTIONS = $derived(['own', 'live', ...app.screens.map((s) => `scr:${s.
     <button type="button" aria-pressed={scale === 1} title={`${t('grid.log')} (L)`} onclick={() => set({ scale: 1 })}>{t('grid.log')}</button>
     <button type="button" aria-pressed={scale === 2} title={`${t('grid.norm')} (N)`} onclick={() => set({ scale: 2 })}>{t('grid.norm')}</button>
   </span>
-  <button type="button" class="toggle" class:on={ma} title={`${t('grid.ma')} (I)`} onclick={() => set({ ma: !ma })}><span class="box"></span>{t('grid.ma')}</button>
+  <button type="button" class={['toggle', { on: ma }]} title={`${t('grid.ma')} (I)`} onclick={() => set({ ma: !ma })}><span class="box"></span>{t('grid.ma')}</button>
   <span class="sep"></span>
   <span class="lbl">{t('grid.sort')}</span>
   <button type="button" class="chip" title={`${t('grid.sort')} (S)`} onclick={cycleSort}>{sortLabel}</button>
   <span class="grow"></span>
-  <button type="button" class="toggle" class:on={favOnly} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={() => set({ favOnly: !favOnly, page: 0 })}><span class="box"></span>★</button>
-  <button type="button" class="toggle" class:on={candOnly} aria-label={t('grid.candOnlyLabel')} title={`${t('grid.candOnlyLabel')} (Shift+Space)`} onclick={() => set({ candOnly: !candOnly, page: 0 })}><span class="box"></span>◆ <span class="num">{candidates()?.items.length ?? 0}</span></button>
+  <button type="button" class={['toggle', { on: favOnly }]} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={() => set({ favOnly: !favOnly, page: 0 })}><span class="box"></span>★</button>
+  <button type="button" class={['toggle', { on: candOnly }]} aria-label={t('grid.candOnlyLabel')} title={`${t('grid.candOnlyLabel')} (Shift+Space)`} onclick={() => set({ candOnly: !candOnly, page: 0 })}><span class="box"></span>◆ <span class="num">{candidates()?.items.length ?? 0}</span></button>
   <button type="button" class="ibtn" aria-label={t('grid.toListLabel')} title={`${t('grid.toListLabel')} (${keyOf('addTo')})`} onclick={candToList}><Icon name="listAdd" /></button>
   <button type="button" class="ibtn" aria-label={t('grid.pin')} title={`${t('grid.pinTip')} (P)`} onclick={pinCurrent}><Icon name="pin" /></button>
   <span class="sep"></span>
@@ -569,19 +570,17 @@ const SRC_OPTIONS = $derived(['own', 'live', ...app.screens.map((s) => `scr:${s.
     <button type="button" class="chip" title={`${t('grid.nextPage')} (PageDown)`} aria-label={t('grid.nextPage')} disabled={!!zoom || Math.min(page, pages - 1) >= pages - 1} onclick={() => goPage(1, 0)}>›</button>
   </span>
 </div>
-<div class="tiles" use:symbolDrop={addOwn} class:dense={cols >= 5} bind:this={tiles} style:grid-template-columns={`repeat(${cols}, 1fr)`} style:grid-template-rows={`repeat(${rows}, 1fr)`}>
+<div class={['tiles', { dense: cols >= 5 }]} {@attach fromAction(symbolDrop, () => addOwn)} bind:this={tiles} style:grid-template-columns={`repeat(${cols}, 1fr)`} style:grid-template-rows={`repeat(${rows}, 1fr)`}>
   {#if !shown.length}
     <div class="state">{src === 'own' ? t('grid.emptyOwn') : t('grid.empty')}</div>
   {/if}
   {#each shown as id, i (id)}
-    {@const m = metric(id)}
-    {@const r = periodRet(id)}
+    {const m = $derived(metric(id))}
+    {const r = $derived(periodRet(id))}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
-      class="tile"
-      use:symbolDrop={(x) => dropAt(i, x)}
-      class:sel={i === sel && !zoom}
-      class:cand={isCand(id)}
+      class={['tile', { sel: i === sel && !zoom, cand: isCand(id) }]}
+      {@attach fromAction(symbolDrop, () => (x) => dropAt(i, x))}
       onclick={() => { sel = selOnClick(zoom, sel, i); send() }}
       ondblclick={() => (zoom = zoom ? null : id)}
       onmousemove={(e) => {
@@ -600,8 +599,8 @@ const SRC_OPTIONS = $derived(['own', 'live', ...app.screens.map((s) => `scr:${s.
         {#if zoom}<button type="button" class="back" title={`${t('grid.unzoom')} (Esc)`} onclick={(e) => { e.stopPropagation(); zoom = null }}>⤡ {t('grid.unzoom')}</button>{/if}
       </div>
       <div class="s">
-        <button type="button" class="star" class:on={isFav(id)} title={`${t('act.fav')} (F)`} onclick={(e) => { e.stopPropagation(); sel = selOnClick(zoom, sel, i); toggleFav(id) }}>★</button>
-        <button type="button" class="dia" class:on={isCand(id)} title={`${t('grid.candToggle')} (Space)`} onclick={(e) => { e.stopPropagation(); sel = selOnClick(zoom, sel, i); toggleCand(id) }}>◆</button>
+        <button type="button" class={['star', { on: isFav(id) }]} title={`${t('act.fav')} (F)`} onclick={(e) => { e.stopPropagation(); sel = selOnClick(zoom, sel, i); toggleFav(id) }}>★</button>
+        <button type="button" class={['dia', { on: isCand(id) }]} title={`${t('grid.candToggle')} (Space)`} onclick={(e) => { e.stopPropagation(); sel = selOnClick(zoom, sel, i); toggleCand(id) }}>◆</button>
         <span class="y num">{m?.yieldTrailing != null ? `${fmt(m.yieldTrailing)}%` : ''}</span>
         <button type="button" class="edit" title={`${t('grid.replace')} (C)`} onclick={(e) => { e.stopPropagation(); startReplace(i) }}>✎</button>
         {#if src === 'own'}<button type="button" class="edit" title={`${t('grid.remove')} (Delete)`} onclick={(e) => { e.stopPropagation(); removeTile(i) }}>✕</button>{/if}

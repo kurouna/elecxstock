@@ -51,8 +51,7 @@ function act(id: string) {
 
 <!-- タイトルをドラッグして別のペインの上下左右に落とすと移動、真ん中で入れ替え（FR-L2。キーは Ctrl+Alt+Shift+矢印） -->
 <div
-  class={`ph c${collapse}`}
-  class:focused
+  class={[`ph c${collapse}`, { focused }]}
   draggable="true"
   role="toolbar"
   tabindex="-1"

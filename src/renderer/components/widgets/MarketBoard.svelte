@@ -176,7 +176,7 @@ $effect(() => {
 <PaneHeader {pane}>
   <span class="dim">{tabLabel(group)}</span>
 </PaneHeader>
-<div class="tabs" role="tablist" use:hscroll>
+<div class="tabs" role="tablist" {@attach hscroll}>
   {#each TABS as g (g ?? 'all')}
     <button type="button" role="tab" aria-selected={g === group} title={`${tabLabel(g)} (G / Ctrl+PageDown)`} onclick={() => setGroup(g)}>
       {tabLabel(g)}<span class="count num">{refsIn(g).length}</span>
@@ -200,7 +200,7 @@ $effect(() => {
       <thead>
         <tr>
           {#each cols as c, i (c.id)}
-            <th class:l={c.l} class:cur={i === col && app.focus === pane.id} onclick={() => sortBy(c.id)}>
+            <th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>
               {c.label()}{sort?.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
             </th>
           {/each}
@@ -208,7 +208,7 @@ $effect(() => {
       </thead>
       <tbody>
         {#each rows as id, i (id)}
-          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class:sel={i === sel} class:stale={app.metrics.get(id)?.stale} data-id={id} onclick={() => { sel = i; send() }}>
+          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class={{ sel: i === sel, stale: app.metrics.get(id)?.stale }} data-id={id} onclick={() => { sel = i; send() }}>
             <RowCells {id} {cols} refName />
           </tr>
         {/each}

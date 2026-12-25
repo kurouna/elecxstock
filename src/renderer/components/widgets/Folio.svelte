@@ -660,8 +660,8 @@ const empty = $derived(loaded && !rows.length && !recs.length)
 <PaneHeader {pane} collapse={600}>
   {#if !empty}<span class="muted sub">{t('folio.sub', { n: lotCount(rows).n, a: headAccts })}</span>{/if}
   <span class="nav" role="tablist">
-    <button type="button" role="tab" tabindex="-1" aria-selected={sec === 'top'} class:on={sec === 'top'} onmousedown={(e) => e.preventDefault()} onclick={() => goSec('top')}>{t('folio.secTop')} <kbd>PgUp</kbd></button>
-    <button type="button" role="tab" tabindex="-1" aria-selected={sec === 'div'} class:on={sec === 'div'} onmousedown={(e) => e.preventDefault()} onclick={() => goSec('div')}>{t('folio.secDiv')} <kbd>PgDn</kbd></button>
+    <button type="button" role="tab" tabindex="-1" aria-selected={sec === 'top'} class={{ on: sec === 'top' }} onmousedown={(e) => e.preventDefault()} onclick={() => goSec('top')}>{t('folio.secTop')} <kbd>PgUp</kbd></button>
+    <button type="button" role="tab" tabindex="-1" aria-selected={sec === 'div'} class={{ on: sec === 'div' }} onmousedown={(e) => e.preventDefault()} onclick={() => goSec('div')}>{t('folio.secDiv')} <kbd>PgDn</kbd></button>
   </span>
   {#if series?.readOnly}<span class="chip warn" title={series.error ?? ''}>{t('folio.readOnly')}</span>{/if}
   <span class="muted asof">{t('folio.asof', { d: lastClosedSession().slice(5).replace('-', '/'), n: realN })}</span>
@@ -683,10 +683,10 @@ const empty = $derived(loaded && !rows.length && !recs.length)
         <div class="hero-sub">
           <span class={`num ${toneOf(tot.day)}`}>{yenFull(tot.day, true)}（{signPct(pct(tot.day, tot.value - tot.day), 2)}）</span>
           <span class="mute">{crossDay ? t('folio.prevDay') : t('folio.today')}</span>
-          <span class="mute" class:off={!!crossDay} aria-hidden={!!crossDay}>{t('folio.n225')} <span class={`num ${toneOf(metric('IDX:N225')?.chgPct)}`}>{signPct(metric('IDX:N225')?.chgPct, 2)}</span> · <span title={TOPIX_ETF.slice(3)}>{t('folio.topixEtf')}</span> <span class={`num ${toneOf(metric(TOPIX_ETF)?.chgPct)}`}>{signPct(metric(TOPIX_ETF)?.chgPct, 2)}</span></span>
+          <span class={['mute', { off: !!crossDay }]} aria-hidden={!!crossDay}>{t('folio.n225')} <span class={`num ${toneOf(metric('IDX:N225')?.chgPct)}`}>{signPct(metric('IDX:N225')?.chgPct, 2)}</span> · <span title={TOPIX_ETF.slice(3)}>{t('folio.topixEtf')}</span> <span class={`num ${toneOf(metric(TOPIX_ETF)?.chgPct)}`}>{signPct(metric(TOPIX_ETF)?.chgPct, 2)}</span></span>
         </div>
         <!-- 今日の値（指数の前日比・要約の文）は十字線の日には見せないが、場所を取ったまま（上の段の高さを変えない。M では下のカードがずれた） -->
-        {#if brief}<div class="brief" class:off={!!crossDay} aria-hidden={!!crossDay}>{briefText(brief)}</div>{/if}
+        {#if brief}<div class={['brief', { off: !!crossDay }]} aria-hidden={!!crossDay}>{briefText(brief)}</div>{/if}
         <div class="stats">
           <div class="stat"><span class="k">{t('folio.pnl')}</span><span class={`v num ${toneOf(tot.pnl)}`}>{manYen(tot.pnl, true)} <span class="mute">{signPct(pct(tot.pnl, tot.cost))}</span></span></div>
           <div class="stat"><span class="k">{t('folio.cost')}</span><span class="v num">{manYen(tot.cost)}</span></div>
@@ -700,7 +700,7 @@ const empty = $derived(loaded && !rows.length && !recs.length)
       </section>
 
       <!-- 資産推移 -->
-      <section class="card c-hist" class:focus={card === 'hist'} data-card="hist">
+      <section class={['card c-hist', { focus: card === 'hist' }]} data-card="hist">
         <h3>
           {t('folio.hist')}
           <span class="right">
@@ -712,7 +712,7 @@ const empty = $derived(loaded && !rows.length && !recs.length)
           {#if view.pct}
             <Seg items={[t('folio.benchNone'), t('folio.bench.1'), t('folio.bench.2')]} on={view.bench} label={segLabel('folio.k.bench')} onpick={(i) => applyView({ ...view, bench: i })} />
           {:else}
-            <button type="button" class="toggle" class:on={view.est} aria-pressed={view.est} tabindex="-1" title={t('folio.estTip')} onclick={() => applyView({ ...view, est: !view.est, period: !view.est && view.period === 0 ? 5 : view.period })}>{t('folio.estToggle')} <kbd>E</kbd></button>
+            <button type="button" class={['toggle', { on: view.est }]} aria-pressed={view.est} tabindex="-1" title={t('folio.estTip')} onclick={() => applyView({ ...view, est: !view.est, period: !view.est && view.period === 0 ? 5 : view.period })}>{t('folio.estToggle')} <kbd>E</kbd></button>
           {/if}
         </div>
         <div class="histhead">
@@ -747,11 +747,11 @@ const empty = $derived(loaded && !rows.length && !recs.length)
             />
           {/if}
         </div>
-        <div class="keys" class:off={card !== 'hist'} aria-hidden={card !== 'hist'}>{#each [kk('Alt+1〜6', 'folio.k.period'), kk('← →', 'folio.k.cross'), kk('P', 'folio.k.pct'), kk('B', 'folio.k.bench'), kk('E', 'folio.k.est')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+        <div class={['keys', { off: card !== 'hist' }]} aria-hidden={card !== 'hist'}>{#each [kk('Alt+1〜6', 'folio.k.period'), kk('← →', 'folio.k.cross'), kk('P', 'folio.k.pct'), kk('B', 'folio.k.bench'), kk('E', 'folio.k.est')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
       </section>
 
       <!-- 資産構成 -->
-      <section class="card c-alloc" class:focus={card === 'alloc'} class:pulse={pulse === 'alloc'} data-card="alloc" onanimationend={() => pulse === 'alloc' && (pulse = null)}>
+      <section class={['card c-alloc', { focus: card === 'alloc', pulse: pulse === 'alloc' }]} data-card="alloc" onanimationend={() => pulse === 'alloc' && (pulse = null)}>
         <h3>
           {t('folio.alloc')}
           <span class="right">
@@ -766,14 +766,14 @@ const empty = $derived(loaded && !rows.length && !recs.length)
           <span>{t('folio.top5')}<b class="num">{(stats.top5 * 100).toFixed(0)}%</b></span>
           <span title={t('folio.effTip')}>{t('folio.eff')}<b class="num">{stats.effective.toFixed(1)}</b></span>
           <!-- 十字線の日（見出しに出すと見出しが 2 行になる）。場所を取ったまま出し入れする（ツリーマップの高さを変えない） -->
-          <span class="crossday atday" class:off={!crossDay} aria-hidden={!crossDay}>{t('folio.atDay', { d: (crossDay ?? '0000-00-00').slice(5).replace('-', '/') })}</span>
+          <span class={['crossday atday', { off: !crossDay }]} aria-hidden={!crossDay}>{t('folio.atDay', { d: (crossDay ?? '0000-00-00').slice(5).replace('-', '/') })}</span>
         </div>
         <AllocMap rows={shown} group={aGroup} heat={view.heat} split={aSplit} {multi} sel={tile} focused={card === 'alloc'} label={groupLabel} ontiles={onTiles} onpick={(i) => pick('alloc', i)} />
-        <div class="keys" class:off={card !== 'alloc'} aria-hidden={card !== 'alloc'}>{#each [kk('G', 'folio.k.groupShared'), kk('A', 'folio.k.merge', mergeLocked(view, 'alloc')), kk('H', 'folio.k.heat'), kk('← → ↑ ↓', 'folio.k.tile'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class:na={x.na}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+        <div class={['keys', { off: card !== 'alloc' }]} aria-hidden={card !== 'alloc'}>{#each [kk('G', 'folio.k.groupShared'), kk('A', 'folio.k.merge', mergeLocked(view, 'alloc')), kk('H', 'folio.k.heat'), kk('← → ↑ ↓', 'folio.k.tile'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class={{ na: x.na }}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
       </section>
 
       <!-- 損益寄与 -->
-      <section class="card c-contrib" class:focus={card === 'contrib'} data-card="contrib">
+      <section class={['card c-contrib', { focus: card === 'contrib' }]} data-card="contrib">
         <h3>
           {t('folio.contrib')}
           <span class="right"><Seg items={CONTRIB_PERIODS.map((p) => t(`folio.c.${p}` as Key))} on={view.contrib} label={segLabel('folio.k.cperiod')} onpick={(i) => applyView({ ...view, contrib: i })} /></span>
@@ -782,25 +782,25 @@ const empty = $derived(loaded && !rows.length && !recs.length)
           <b class={`num ${toneOf(cSum.total)}`}>{manYen(cSum.total, true)}</b>
           {#if cSum.div}<span>{t('folio.ofDiv')} <span class="num gold">{manYen(cSum.div, true)}</span></span>{/if}
           <span>{t('folio.upDown', { u: cSum.up, d: cSum.down })}</span>
-          <span class="right" class:atday={cNote.at}>{t(`folio.cNote.${cPeriod}` as Key, { d: cNote.d })}{#if (cPeriod === 'month' ? contribM : contribY)?.beforeRecords && (cPeriod === 'month' || cPeriod === 'year')} · {t('folio.beforeRecords')}{/if}</span>
+          <span class={['right', { atday: cNote.at }]}>{t(`folio.cNote.${cPeriod}` as Key, { d: cNote.d })}{#if (cPeriod === 'month' ? contribM : contribY)?.beforeRecords && (cPeriod === 'month' || cPeriod === 'year')} · {t('folio.beforeRecords')}{/if}</span>
           <span class="cmerge"><MergeChk on={view.cmerge} locked={false} onchange={(on) => applyView({ ...view, cmerge: on }, 'contrib')} /></span>
         </div>
         <div class="contrib">
           {#each cRows as r, i (contribKey(r))}
             {#if i === zeroAt && i > 0}<div class="zero">0</div>{/if}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div class="crow" class:sel={card === 'contrib' && i === crow} class:dim={dim(r.code)} class:sold={!!r.soldOn} title={contribTip(r, t)} onclick={() => pick('contrib', i)}>
+            <div class={['crow', { sel: card === 'contrib' && i === crow, dim: dim(r.code), sold: !!r.soldOn }]} title={contribTip(r, t)} onclick={() => pick('contrib', i)}>
               <span class="nm"><span class="mute num">{r.code}</span> {r.name}{#if r.acct && cMulti.has(r.code)}<AcctDots accts={[r.acct]} />{/if}{#if r.soldOn}<span class="tag">{t('folio.fx.sold')}</span>{/if}</span>
-              <span class="track"><span class="b" class:upb={r.price >= 0} class:downb={r.price < 0} style:left={`${cBars[i]!.pl}%`} style:width={`${cBars[i]!.pw}%`}></span>{#if r.div}<span class="b goldb" style:left={`${cBars[i]!.dl}%`} style:width={`${cBars[i]!.dw}%`}></span>{/if}</span>
+              <span class="track"><span class={['b', { upb: r.price >= 0, downb: r.price < 0 }]} style:left={`${cBars[i]!.pl}%`} style:width={`${cBars[i]!.pw}%`}></span>{#if r.div}<span class="b goldb" style:left={`${cBars[i]!.dl}%`} style:width={`${cBars[i]!.dw}%`}></span>{/if}</span>
               <span class={`val num ${toneOf(r.v)}`}>{manYen(r.v, true)}</span>
             </div>
           {/each}
         </div>
-        <div class="keys" class:off={card !== 'contrib'} aria-hidden={card !== 'contrib'}>{#each [kk('T', 'folio.k.cperiod'), kk('A', 'folio.k.merge', mergeLocked(view, 'contrib')), kk('↑ ↓ PgUp PgDn', 'folio.k.row'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class:na={x.na}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+        <div class={['keys', { off: card !== 'contrib' }]} aria-hidden={card !== 'contrib'}>{#each [kk('T', 'folio.k.cperiod'), kk('A', 'folio.k.merge', mergeLocked(view, 'contrib')), kk('↑ ↓ PgUp PgDn', 'folio.k.row'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class={{ na: x.na }}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
       </section>
 
       <!-- 配当見込み -->
-      <section class="card c-div" class:focus={card === 'div'} data-card="div">
+      <section class={['card c-div', { focus: card === 'div' }]} data-card="div">
         <h3>{t('folio.divFc')}<span class="right mute small" title={t('folio.divFcTip')}>{t('folio.divFcNote')}</span></h3>
         {#if dsum}
           <div class="divkpi">
@@ -811,13 +811,13 @@ const empty = $derived(loaded && !rows.length && !recs.length)
         {/if}
         <DivBars {months} sel={card === 'div' ? dm : -1} {brushed} onpick={(i) => pick('div', i)} />
         <div class="legend"><span><span class="dot" style:background="var(--f-bar)"></span>{t('folio.next12')}</span><span><span class="dot thin"></span>{t('folio.prevSame')}</span><span><span class="dot" style:background="var(--gold)"></span>{t('folio.nextMonth')}</span></div>
-        <div class="keys" class:off={card !== 'div'} aria-hidden={card !== 'div'}>{#each [kk('← →', 'folio.k.month'), kk('Enter', 'folio.k.toTable')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+        <div class={['keys', { off: card !== 'div' }]} aria-hidden={card !== 'div'}>{#each [kk('← →', 'folio.k.month'), kk('Enter', 'folio.k.toTable')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
       </section>
 
       <!-- 分類ごとの資産（FR-PF9。分類は資産構成と共有） -->
-      <section class="card c-ptab" class:focus={card === 'ptab'} class:pulse={pulse === 'ptab'} data-card="ptab" onanimationend={() => pulse === 'ptab' && (pulse = null)}>
+      <section class={['card c-ptab', { focus: card === 'ptab', pulse: pulse === 'ptab' }]} data-card="ptab" onanimationend={() => pulse === 'ptab' && (pulse = null)}>
         <h3>
-          {aGroup === 'code' ? t('folio.ptabCode') : t('folio.ptabGroup', { g: t(`folio.dg.${aGroup}` as Key) })}<span class="crossday" class:off={!crossDay} aria-hidden={!crossDay}>{t('folio.atDay', { d: (crossDay ?? '0000-00-00').slice(5).replace('-', '/') })}</span>
+          {aGroup === 'code' ? t('folio.ptabCode') : t('folio.ptabGroup', { g: t(`folio.dg.${aGroup}` as Key) })}<span class={['crossday', { off: !crossDay }]} aria-hidden={!crossDay}>{t('folio.atDay', { d: (crossDay ?? '0000-00-00').slice(5).replace('-', '/') })}</span>
           <span class="right">
             <MergeChk on={view.pmerge} locked={mergeLocked(view, 'ptab')} onchange={(on) => applyView({ ...view, pmerge: on }, 'ptab')} />
             {@render groupSeg('ptab')}
@@ -842,23 +842,23 @@ const empty = $derived(loaded && !rows.length && !recs.length)
             togglePtab(i)
           }}
         />
-        <div class="keys" class:off={card !== 'ptab'} aria-hidden={card !== 'ptab'}>{#each [kk('G', 'folio.k.groupShared'), kk('A', 'folio.k.merge', mergeLocked(view, 'ptab')), kk('S / Shift+S', 'folio.k.sortRev'), kk('↑ ↓ PgUp PgDn Home End', 'folio.k.row'), kk('← → Space', 'folio.k.open', aGroup === 'code'), kk('Shift+← →', 'folio.k.openAll', aGroup === 'code'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class:na={x.na}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+        <div class={['keys', { off: card !== 'ptab' }]} aria-hidden={card !== 'ptab'}>{#each [kk('G', 'folio.k.groupShared'), kk('A', 'folio.k.merge', mergeLocked(view, 'ptab')), kk('S / Shift+S', 'folio.k.sortRev'), kk('↑ ↓ PgUp PgDn Home End', 'folio.k.row'), kk('← → Space', 'folio.k.open', aGroup === 'code'), kk('Shift+← →', 'folio.k.openAll', aGroup === 'code'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class={{ na: x.na }}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
       </section>
 
       <!-- 今後 30 日の予定 -->
-      <section class="card c-events" class:focus={card === 'events'} data-card="events">
+      <section class={['card c-events', { focus: card === 'events' }]} data-card="events">
         <h3>{t('folio.events')}<span class="right legend"><span><span class="gold">◆</span>{t('folio.ev.rights')}</span><span><span class="mute">■</span>{t('folio.ev.earnings')}</span><span>○ {t('folio.ev.alert')}</span></span></h3>
         <div class="tl" aria-hidden="true">
           <i class="axis"></i>
           {#each [0, 7, 14, 21, 30] as d (d)}<span class="tick" style:left={`${(d / evRange) * 100}%`}><em>{d === 0 ? t('folio.today') : d === 30 ? t('folio.d30') : t('folio.weeks', { n: d / 7 })}</em></span>{/each}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-          {#each events as e, i (i)}<span class={`mark ${e.type}`} class:sel={card === 'events' && i === ev} class:hov={i === evHov} class:dim={dim(e.code)} style:left={`${(e.day / evRange) * 100}%`} style:bottom={`${evLifts[i]}px`} title={eventTip(e, t)} onclick={() => pick('events', i)} onmouseenter={() => (evHov = i)} onmouseleave={() => (evHov = -1)}></span>{/each}
+          {#each events as e, i (i)}<span class={[`mark ${e.type}`, { sel: card === 'events' && i === ev, hov: i === evHov, dim: dim(e.code) }]} style:left={`${(e.day / evRange) * 100}%`} style:bottom={`${evLifts[i]}px`} title={eventTip(e, t)} onclick={() => pick('events', i)} onmouseenter={() => (evHov = i)} onmouseleave={() => (evHov = -1)}></span>{/each}
         </div>
         {#if events.length}
           <div class="events">
             {#each events as e, i (i)}
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <div class="ev" class:sel={card === 'events' && i === ev} class:hov={i === evHov} class:dim={dim(e.code)} onclick={() => pick('events', i)} onmouseenter={() => (evHov = i)} onmouseleave={() => (evHov = -1)}>
+              <div class={['ev', { sel: card === 'events' && i === ev, hov: i === evHov, dim: dim(e.code) }]} onclick={() => pick('events', i)} onmouseenter={() => (evHov = i)} onmouseleave={() => (evHov = -1)}>
                 <span class="d"><span class="num">{e.date.slice(5).replace('-', '/')}</span> · {e.day ? t('folio.inDays', { n: e.day }) : e.type === 'alert' ? t('folio.ev.met') : t('folio.today')}</span>
                 <span class={`t ${e.type}`}>{t(`folio.ev.${e.type}Long` as Key)}</span>
                 <span class="n"><span class="mute num">{e.code}</span> {e.name}</span>
@@ -869,7 +869,7 @@ const empty = $derived(loaded && !rows.length && !recs.length)
         {:else}
           <div class="note">{t('folio.noEvents')}</div>
         {/if}
-        <div class="keys" class:off={card !== 'events'} aria-hidden={card !== 'events'}>{#each [kk('← → ↑ ↓', 'folio.k.row'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+        <div class={['keys', { off: card !== 'events' }]} aria-hidden={card !== 'events'}>{#each [kk('← → ↑ ↓', 'folio.k.row'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
       </section>
     </div>
 
@@ -877,10 +877,10 @@ const empty = $derived(loaded && !rows.length && !recs.length)
     <section class="dsec" bind:this={dsec}>
       <h2>{t('folio.secDiv')}<span class="mute">{t('folio.divNote', { n: realN })}</span></h2>
       <div class="dgrid">
-        <section class="card c-dshare" class:focus={card === 'dshare'} data-card="dshare">
+        <section class={['card c-dshare', { focus: card === 'dshare' }]} data-card="dshare">
           <h3>{t('folio.dshare')}<span class="right">{@render divGroupSeg()}</span></h3>
           {#if dsum}<Donut groups={dGroups} total={dsum.now} sel={srow} focused={card === 'dshare'} {brushed} label={(g) => (dGroup === 'code' ? `${g.key} ${g.rows[0]?.name ?? ''}` : groupLabel(g.key))} unit={t(`folio.unit.${dGroup}` as Key)} byCode={dGroup === 'code'} onpick={(i) => pick('dshare', i)} />{/if}
-          <div class="keys" class:off={card !== 'dshare'} aria-hidden={card !== 'dshare'}>{#each [kk('G', 'folio.k.group'), kk('↑ ↓', 'folio.k.row')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+          <div class={['keys', { off: card !== 'dshare' }]} aria-hidden={card !== 'dshare'}>{#each [kk('G', 'folio.k.group'), kk('↑ ↓', 'folio.k.row')] as x (x.k)}<span><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
         </section>
         <section class="card c-dsum" data-card="dsum">
           <h3>{t('folio.annualNet')}<span class="right"><span class="chip">{t('folio.fc')}</span></span></h3>
@@ -897,10 +897,10 @@ const empty = $derived(loaded && !rows.length && !recs.length)
                   <path d={tg.area} class="tarea" /><path d={tg.line} class="tline" />
                   <text x={tw - 46} y={tg.y(trend.at(-1)!.v) + 4} class="tlast">{manYen(trend.at(-1)!.v)}</text>
                   {#if thov >= 0 && trend[thov]}
-                    {@const hx = tg.x(thov)}
+                    {const hx = $derived(tg.x(thov))}
                     <line x1={hx} x2={hx} y1="0" y2={th - 14} class="tcross" />
                     <circle cx={hx} cy={tg.y(trend[thov]!.v)} r="3.5" class="tdot" />
-                    <text x={hx > tw / 2 ? hx - 6 : hx + 6} y="10" class="tread" class:end={hx > tw / 2} data-trend-at={trend[thov]!.d}>{trendLabel(trend, thov, t)}</text>
+                    <text x={hx > tw / 2 ? hx - 6 : hx + 6} y="10" class={['tread', { end: hx > tw / 2 }]} data-trend-at={trend[thov]!.d}>{trendLabel(trend, thov, t)}</text>
                   {/if}
                 </svg>
               {:else}<div class="note">{t('folio.trendWait')}</div>{/if}
@@ -925,7 +925,7 @@ const empty = $derived(loaded && !rows.length && !recs.length)
           {#if dsum}<Waterfall steps={divBridgeSteps(dsum)} label={(k) => t(`folio.dwf.${k}` as Key)} detail={(b) => divStepTip(b.key, b.v, dRows, t)} minH={170} />{/if}
           <div class="note">{t('folio.dwfDef')}</div>
         </section>
-        <section class="card c-dtab" class:focus={card === 'dtab'} data-card="dtab">
+        <section class={['card c-dtab', { focus: card === 'dtab' }]} data-card="dtab">
           <h3>{dGroup === 'code' ? t('folio.dtabCode') : t('folio.dtabGroup', { g: t(`folio.dg.${dGroup}` as Key) })}<span class="right"><MergeChk on={view.dmerge} locked={mergeLocked(view, 'dtab')} onchange={(on) => applyView({ ...view, dmerge: on }, 'dtab')} />{@render divGroupSeg()}</span></h3>
           <DivTable
             rows={tRows}
@@ -943,7 +943,7 @@ const empty = $derived(loaded && !rows.length && !recs.length)
               toggleDtab(i)
             }}
           />
-          <div class="keys" class:off={card !== 'dtab'} aria-hidden={card !== 'dtab'}>{#each [kk('G', 'folio.k.group'), kk('A', 'folio.k.merge', mergeLocked(view, 'dtab')), kk('S', 'folio.k.sort'), kk('← → Space', 'folio.k.open', dGroup === 'code'), kk('Shift+← →', 'folio.k.openAll', dGroup === 'code'), kk('↑ ↓ PgUp PgDn Home End', 'folio.k.row'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class:na={x.na}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
+          <div class={['keys', { off: card !== 'dtab' }]} aria-hidden={card !== 'dtab'}>{#each [kk('G', 'folio.k.group'), kk('A', 'folio.k.merge', mergeLocked(view, 'dtab')), kk('S', 'folio.k.sort'), kk('← → Space', 'folio.k.open', dGroup === 'code'), kk('Shift+← →', 'folio.k.openAll', dGroup === 'code'), kk('↑ ↓ PgUp PgDn Home End', 'folio.k.row'), kk('Enter', 'folio.k.chart')] as x (x.k)}<span class={{ na: x.na }}><kbd>{x.k}</kbd> {x.s}</span>{/each}</div>
         </section>
       </div>
     </section>

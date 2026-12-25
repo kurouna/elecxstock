@@ -48,7 +48,7 @@ function even(split: SplitNode, i: number) {
 {#if node.kind === 'pane'}
   <Pane pane={node} />
 {:else}
-  <div class="split" class:col={node.dir === 'col'} bind:this={el}>
+  <div class={['split', { col: node.dir === 'col' }]} bind:this={el}>
     {#each node.children as child, i (child.id)}
       <div class="cell" style:flex={`${node.sizes[i]} 1 0`}>
         <Node node={child} />

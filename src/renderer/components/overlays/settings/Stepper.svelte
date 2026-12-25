@@ -46,12 +46,12 @@ function key(e: KeyboardEvent) {
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="stepper" onkeydown={key}>
-  <span class="stp" class:pend={pending}>
+  <span class={['stp', { pend: pending }]}>
     <button type="button" class="b" aria-label={downLabel} aria-disabled={!canDown || undefined} onclick={() => canDown && onstep(-1)}>−</button>
     <button type="button" class="v" bind:this={valueEl} data-primary aria-label="{label} {text}">{text}</button>
     <button type="button" class="b" aria-label={upLabel} aria-disabled={!canUp || undefined} onclick={() => canUp && onstep(1)}>＋</button>
   </span>
-  <button type="button" class="btn commit" bind:this={commitEl} class:dng={danger} class:hid={!pending} tabindex={pending ? 0 : -1} aria-hidden={!pending || undefined} onclick={oncommit}>
+  <button type="button" class={['btn commit', { dng: danger, hid: !pending }]} bind:this={commitEl} tabindex={pending ? 0 : -1} aria-hidden={!pending || undefined} onclick={oncommit}>
     {commitText} <Keys keys="Enter" />
   </button>
 </span>

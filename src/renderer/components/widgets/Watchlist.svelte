@@ -331,16 +331,16 @@ $effect(() => {
 <PaneHeader {pane}>
   <span class="dim">{list ? listName(list) : ''}</span>
 </PaneHeader>
-<div class="tabs" role="tablist" use:hscroll>
+<div class="tabs" role="tablist" {@attach hscroll}>
   {#each tabs as w (w.id)}
-    <button type="button" role="tab" class:hold={w.id === HOLDINGS} aria-selected={w.id === listId} onclick={() => setList(w.id)}>
+    <button type="button" role="tab" class={{ hold: w.id === HOLDINGS }} aria-selected={w.id === listId} onclick={() => setList(w.id)}>
       {listName(w)}<span class="count num">{w.items.length}</span>
     </button>
   {/each}
   <button type="button" class="add" title={t('list.new')} onclick={newList}>＋</button>
 </div>
 <div class="filter">
-  <button type="button" class="toggle" class:on={starOnly} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={toggleStarOnly}><span class="box"></span>★</button>
+  <button type="button" class={['toggle', { on: starOnly }]} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={toggleStarOnly}><span class="box"></span>★</button>
   <span class="grow"></span>
   {#if anchor >= 0}<span class="num">{t('list.selectedN', { n: hi - lo + 1 })}</span>{/if}
   <span class="num">{t('list.items', { n: rows.length })}</span>
@@ -357,7 +357,7 @@ $effect(() => {
       <thead>
         <tr>
           {#each cols as c, i (c.id)}
-            <th class:l={c.l} class:cur={i === col && app.focus === pane.id} onclick={() => sortBy(c.id)}>
+            <th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>
               {c.label()}{sort?.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
             </th>
           {/each}
@@ -365,7 +365,7 @@ $effect(() => {
       </thead>
       <tbody>
         {#each rows as id, i (id)}
-          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class:sel={i === sel} class:multi={anchor >= 0 && i >= lo && i <= hi} class:stale={app.metrics.get(id)?.stale} onclick={(e) => { if (e.shiftKey) { if (anchor < 0) anchor = sel } else anchor = -1; sel = i; send() }}>
+          <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, id)} ondragend={endSymbolDrag} class={{ sel: i === sel, multi: anchor >= 0 && i >= lo && i <= hi, stale: app.metrics.get(id)?.stale }} onclick={(e) => { if (e.shiftKey) { if (anchor < 0) anchor = sel } else anchor = -1; sel = i; send() }}>
             <RowCells {id} {cols} />
           </tr>
         {/each}

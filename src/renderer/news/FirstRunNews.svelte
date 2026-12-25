@@ -9,7 +9,7 @@ let { on = $bindable(true) }: { on?: boolean } = $props()
 <div class="news-row">
   <span>{t('first.news.title')}</span>
   <span class="r">
-    <button type="button" class="toggle" class:on aria-pressed={on} aria-label={t('first.news.title')} onclick={() => (on = !on)}><span class="box"></span></button>
+    <button type="button" class={['toggle', { on }]} aria-pressed={on} aria-label={t('first.news.title')} onclick={() => (on = !on)}><span class="box"></span></button>
     <span class="hint">{on ? t('first.news.onHint') : t('first.news.offHint')}</span>
   </span>
 </div>

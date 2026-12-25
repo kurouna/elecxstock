@@ -314,7 +314,7 @@ Pane.svelte ── heatmap ──▶ HeatmapPane.svelte（新。表示の切り�
 | `src/renderer/lib/hscroll.ts`（新）                        | タブの帯をホイールで横に送る（`wheelToX`・`hscroll`。Ctrl・Cmd つきは送らない） |
 | `src/renderer/components/PaneHeader.svelte`                | 省略できる `title`                                                              |
 | `src/renderer/components/overlays/FieldPicker.svelte`      | 説明を窓の下に収める（`tipBeside` の `fit`）                                    |
-| `Watchlist`・`MarketBoard`・`MarketBreadth`                | タブの帯に `use:hscroll`                                                        |
+| `Watchlist`・`MarketBoard`・`MarketBreadth`                | タブの帯に `{@attach hscroll}`                                                  |
 | `src/renderer/components/widgets/Heatmap.svelte`           | 省略できる props 3 つ（`wrapApi`・`lead`・`more`）と、それを使う数行            |
 | `src/renderer/components/Pane.svelte`                      | 1 行（`<HeatmapPane>`）                                                         |
 | `src/renderer/lib/i18n.ts`                                 | `qb.*`（`ja` と `en`）                                                          |

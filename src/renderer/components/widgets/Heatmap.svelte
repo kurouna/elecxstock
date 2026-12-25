@@ -178,15 +178,14 @@ onMount(() => {
   <span class="seg" role="group" aria-label={t('heat.retPeriod')}>
     {#each PERIODS as p, i (p.col)}<button type="button" aria-pressed={pi === i} title={`${t('heat.retPeriod')} (P)`} onclick={() => patchState(pane, { period: i })}>{t(p.key as Key)}</button>{/each}
   </span>
-  <button type="button" class="toggle" class:on={starOnly} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={() => patchState(pane, { starOnly: !starOnly })}><span class="box"></span>★</button>
+  <button type="button" class={['toggle', { on: starOnly }]} aria-label={t('list.starOnlyLabel')} title={`${t('list.starOnlyLabel')} (Ctrl+Shift+F)`} onclick={() => patchState(pane, { starOnly: !starOnly })}><span class="box"></span>★</button>
 </PaneHeader>
 <div class="map" bind:this={host}>
   {#if !placed.length}<div class="state">{t('heat.empty')}</div>{/if}
   {#each placed as p, i (p.item.key)}
     <button
       type="button"
-      class="cell"
-      class:sel={i === sel}
+      class={['cell', { sel: i === sel }]}
       style:left={`${p.x}px`}
       style:top={`${p.y}px`}
       style:width={`${p.w}px`}

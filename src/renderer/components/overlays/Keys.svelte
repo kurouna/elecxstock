@@ -12,7 +12,7 @@ const alts = $derived(keyCombos(keys, hit))
     {#if a}<span class="or">/</span>{/if}
     {#each alt as c, j (j)}
       <span class="combo">
-        {#each c.keys as k, i (i)}{#if i}<span class="pl">+</span>{/if}<kbd class:hit={c.hit || changed}>{k}</kbd>{/each}
+        {#each c.keys as k, i (i)}{#if i}<span class="pl">+</span>{/if}<kbd class={{ hit: c.hit || changed }}>{k}</kbd>{/each}
       </span>
     {/each}
   {/each}

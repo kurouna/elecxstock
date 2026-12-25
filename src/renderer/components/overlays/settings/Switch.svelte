@@ -19,9 +19,7 @@ let {
 <span class="swl" aria-hidden="true">{on ? t('set.on') : t('set.off')}</span>
 <button
   type="button"
-  class="sw"
-  class:on
-  class:off={disabled}
+  class={['sw', { on, off: disabled }]}
   role="switch"
   aria-checked={on}
   aria-label={label}

@@ -75,10 +75,7 @@ $effect(() => {
 {#snippet row(r: PfRow)}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div
-    class="pf-row"
-    class:sel={r.id === sel}
-    class:off={r.off}
-    class:nodata={!!r.reason}
+    class={['pf-row', { sel: r.id === sel, off: r.off, nodata: !!r.reason }]}
     role="option"
     tabindex="-1"
     aria-selected={r.id === sel}
@@ -86,7 +83,7 @@ $effect(() => {
     onclick={() => onsel(r.id)}
     ondblclick={() => onshow(r.id)}
   >
-    <span class="pf-sw" class:dash={r.dash} style:--sw={r.color}></span>
+    <span class={['pf-sw', { dash: r.dash }]} style:--sw={r.color}></span>
     <span class="pf-nm" title={`${r.code} ${r.name}`}><span class="pf-c num">{r.code}</span><span class="pf-n">{r.short}</span></span>
     {#if r.reason}
       <span class="pf-v why" title={r.reason}>{r.reason}</span>
@@ -99,7 +96,7 @@ $effect(() => {
   </div>
 {/snippet}
 
-<section class="pf-list" class:focus={focused} data-testid="pf-list">
+<section class={['pf-list', { focus: focused }]} data-testid="pf-list">
   <div class="pf-lh">
     <span>{t('pf.stocks')} <span class="num" data-testid="pf-count">{count} / {max}</span></span>
     <span class="pf-r">

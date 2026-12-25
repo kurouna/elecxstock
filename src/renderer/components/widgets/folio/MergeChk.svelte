@@ -5,7 +5,7 @@ import { t } from '../../../stores/app.svelte'
 let { on, locked, onchange }: { on: boolean; locked: boolean; onchange: (on: boolean) => void } = $props()
 </script>
 
-<label class="mchk" class:off={locked} title={t('folio.mergeTip')}>
+<label class={['mchk', { off: locked }]} title={t('folio.mergeTip')}>
   <input type="checkbox" checked={on} disabled={locked} tabindex="-1" onchange={(e) => {
       // 押したあと入力欄にフォーカスを残さない（残ると入力中とみなされ、ペインのキーが効かなくなる）
       e.currentTarget.blur()

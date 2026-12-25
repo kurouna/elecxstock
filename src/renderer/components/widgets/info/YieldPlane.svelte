@@ -64,15 +64,15 @@ const yt = $derived(b && !small ? logTicks(Math.exp(b.ly0), Math.exp(b.ly1)) : [
 const tick = (v: number) => fmt(v, v < 1 ? 2 : v < 10 ? 1 : 0)
 </script>
 
-<span class="yd-plane" class:small bind:this={box} data-testid={small ? 'yd-thumb' : 'yd-plane'}>
+<span class={['yd-plane', { small }]} bind:this={box} data-testid={small ? 'yd-thumb' : 'yd-plane'}>
   {#if b}
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={ydT('yd.ov.sub', reit)} data-points={pts.length}>
       {#each xt as v (v)}
-        {@const x = toXY(b, v, 1)[0]}
+        {const x = $derived(toXY(b, v, 1)[0])}
         <line x1={x} x2={x} y1={pad.t} y2={h - pad.b} stroke="var(--chart-grid)" /><text class="yd-ax" x={x} y={h - 18} text-anchor="middle">{tick(v)}</text>
       {/each}
       {#each yt as v (v)}
-        {@const y = toXY(b, 1, v)[1]}
+        {const y = $derived(toXY(b, 1, v)[1])}
         <line x1={pad.l} x2={w - pad.r} y1={y} y2={y} stroke="var(--chart-grid)" /><text class="yd-ax" x={pad.l - 6} y={y + 3.5} text-anchor="end">{tick(v)}</text>
       {/each}
       {#each iso as l (l.yield)}
@@ -93,20 +93,20 @@ const tick = (v: number) => fmt(v, v < 1 ? 2 : v < 10 ? 1 : 0)
       {#if !small}
         {#each pts as p (p.m)}
           {#if p.div12 > 0 && (p.m.endsWith('-01') || p === first)}
-            {@const q = xy(p)}
-            {@const lp = yearLp(q[0])}
+            {const q = $derived(xy(p))}
+            {const lp = $derived(yearLp(q[0]))}
             <circle cx={q[0]} cy={q[1]} r="2.5" fill="var(--text-3)" /><text class="yd-ax yd-year" x={lp.x} y={q[1] - 4} text-anchor={lp.anchor}>{p.m.slice(0, 4)}</text>
           {/if}
         {/each}
       {/if}
-      {#if first}{@const q = xy(first)}<circle cx={q[0]} cy={q[1]} r={small ? 2.5 : 4} fill="var(--yd-old)" />{/if}
+      {#if first}{const q = $derived(xy(first))}<circle cx={q[0]} cy={q[1]} r={small ? 2.5 : 4} fill="var(--yd-old)" />{/if}
       {#if last && last.div12 > 0}
-        {@const q = xy(last)}
+        {const q = $derived(xy(last))}
         <circle cx={q[0]} cy={q[1]} r={small ? 3.5 : 6} fill="var(--yd-now)" stroke="var(--panel)" stroke-width="2" />
         {#if !small && nowLp}<text class="yd-lbl" x={nowLp.x} y={q[1] + 4} text-anchor={nowLp.anchor}>{nowText}</text>{/if}
       {/if}
       {#if cur}
-        {@const q = xy(cur)}
+        {const q = $derived(xy(cur))}
         <line x1={q[0]} x2={q[0]} y1={pad.t} y2={h - pad.b} stroke="var(--chart-cross)" stroke-dasharray="3 3" />
         <line x1={pad.l} x2={w - pad.r} y1={q[1]} y2={q[1]} stroke="var(--chart-cross)" stroke-dasharray="3 3" />
         <circle cx={q[0]} cy={q[1]} r="6" fill="none" stroke="var(--focus)" stroke-width="2" data-testid="yd-cross" />

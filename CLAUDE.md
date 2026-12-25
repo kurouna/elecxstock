@@ -97,7 +97,7 @@ npm run gen:icon       # build/icon.svg から PNG・ICO
 - **選んだときだけ出す行（キーの案内など）は出し入れせず、場所を取ったまま見えなくする**（`visibility: hidden`）。カードの高さが変わると、ツリーマップなどが並び直す。
 - **ペインの最大化・戻すは `lib/paneMax.ts` の `setMaximized`（動きあり）か `clearMaximized`（動きなし）を通す**（`app.maximized` を直に書かない。タブ・ページの切り替えと、ペインを閉じる・動かすときに `layout.svelte.ts` が消すのは例外。FLIP の動き。FR-L3・FR-V9）。
   動きの時間は app.css のトークン（`--motion-max` など）で、動きを減らすときは 0ms。canvas の大きさを `getBoundingClientRect` で決めない（飛んでいる間は transform で縮んでいる。`gridDraw.ts` の `tileSize`）。
-  タブの下線は `lib/ink.ts`（`use:ink`）、タブの中身が入ってくる動きは `playIn`（Workspace・Dock）。最大化の動きは transform だけ（z-index・影は別の動き）にする。
+  タブの下線は `lib/ink.ts`（`{@attach fromAction(ink, …)}`）、タブの中身が入ってくる動きは `playIn`（Workspace・Dock）。最大化の動きは transform だけ（z-index・影は別の動き）にする。
   Dock はレイアウトのタブをまたいで使い回されるので、ドロワーの動きは持ち主（`identity(dock)`）とペインの ID で判断する。全画面（F11）は main の `win:fullscreen`（権限の要求はすべて拒否しているので、renderer の `requestFullscreen` は使えない）。
 - **表示倍率はルートの CSS の `zoom`**（FR-V10）。`getBoundingClientRect`・`clientX` は倍率が掛かった px、`clientWidth`・`offsetWidth`・style の px は掛かっていない。混ぜずに `lib/pointer.ts`（`localX`・`tipBeside`・`rootZoom`）でそろえる。
 - **レイアウトの木の変更は `stores/layout.svelte.ts` の関数で行う**。ディスクから読んだ木は `normalizeDoc` を通す。

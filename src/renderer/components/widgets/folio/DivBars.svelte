@@ -25,12 +25,12 @@ let hov = $state(-1)
   {#if w > 20 && h > 20}
     <svg viewBox={`0 0 ${w} ${h}`} aria-label={t('folio.divMonths')}>
       {#each months as x, i (x.m)}
-        {@const cx = (w / 12) * (i + 0.5)}
-        {@const bw = Math.min(24, (w / 12) * 0.5)}
+        {const cx = $derived((w / 12) * (i + 0.5))}
+        {const bw = $derived(Math.min(24, (w / 12) * 0.5))}
         {#if x.prev}<rect x={cx - bw / 2 - 6} y={h - B - yh(x.prev)} width="4" height={yh(x.prev)} rx="1" class="prev" />{/if}
-        <rect x={cx - bw / 2} y={h - B - yh(x.now)} width={bw} height={yh(x.now)} rx="1.5" class:next={i === 1} class="bar" class:hov={i === hov} />
+        <rect x={cx - bw / 2} y={h - B - yh(x.now)} width={bw} height={yh(x.now)} rx="1.5" class={['bar', { next: i === 1, hov: i === hov }]} />
         {#if x.now && (x.now === top || i === 1)}<text x={cx} y={h - B - Math.max(yh(x.now), yh(x.prev)) - 4} class="lab">{manYen(x.now)}</text>{/if}
-        <text x={cx} y={h - 3} class="ax" class:on={i === 1}>{t('folio.month', { m: x.m })}</text>
+        <text x={cx} y={h - 3} class={['ax', { on: i === 1 }]}>{t('folio.month', { m: x.m })}</text>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <rect x={(w / 12) * i} y="0" width={w / 12} height={h} class="hit" data-month={x.m} onclick={() => onpick(i)} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}><title>{monthTip(x, t)}</title></rect>
       {/each}
@@ -39,8 +39,8 @@ let hov = $state(-1)
 </div>
 <div class="ribbon">
   {#each months as x, i (x.m)}
-    <button type="button" class="cell" class:sel={i === sel} class:hov={i === hov} tabindex="-1" aria-label={t('folio.month', { m: x.m })} title={monthTip(x, t)} onclick={() => onpick(i)} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}>
-      {#each x.codes.slice(0, 4) as c (c.code)}<i class:on={i === sel} class:dim={brushed && !brushed.has(c.code)}></i>{/each}
+    <button type="button" class={['cell', { sel: i === sel, hov: i === hov }]} tabindex="-1" aria-label={t('folio.month', { m: x.m })} title={monthTip(x, t)} onclick={() => onpick(i)} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}>
+      {#each x.codes.slice(0, 4) as c (c.code)}<i class={{ on: i === sel, dim: brushed && !brushed.has(c.code) }}></i>{/each}
       {#if x.codes.length > 4}<em>+{x.codes.length - 4}</em>{/if}
     </button>
   {/each}

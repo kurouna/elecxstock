@@ -35,7 +35,7 @@ function backdrop(e: MouseEvent) {
   {:else}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <!-- マイレイアウトのメニューはタブの下に出すので、画面を暗くしない -->
-    <div class="scrim" class:menu={app.overlay.kind === 'pageMenu'} onmousedown={backdrop} onkeydown={(e) => trapTab(e, e.currentTarget as HTMLElement)}>
+    <div class={['scrim', { menu: app.overlay.kind === 'pageMenu' }]} onmousedown={backdrop} onkeydown={(e) => trapTab(e, e.currentTarget as HTMLElement)}>
       {#if app.overlay.kind === 'palette'}
         <Palette q={app.overlay.q ?? ''} title={app.overlay.title} />
       {:else if app.overlay.kind === 'help'}

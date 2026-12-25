@@ -132,8 +132,7 @@ onMount(() => {
     {#each rows as r, i (r.s.id)}
       <button
         type="button"
-        class="it"
-        class:sel={i === sel}
+        class={['it', { sel: i === sel }]}
         id="scr-{r.s.id}"
         role="option"
         aria-selected={i === sel}

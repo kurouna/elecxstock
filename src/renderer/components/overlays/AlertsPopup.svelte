@@ -146,8 +146,8 @@ onMount(() => root?.focus())
           </thead>
           <tbody>
             {#each shown as a, i (a.id)}
-              {@const st = stOf(a)}
-              <tr class:sel={i === sel} class:off={!a.enabled} onclick={() => (sel = i)} ondblclick={() => open(targetOf(a))}>
+              {const st = $derived(stOf(a))}
+              <tr class={{ sel: i === sel, off: !a.enabled }} onclick={() => (sel = i)} ondblclick={() => open(targetOf(a))}>
                 <td class="st {st}">{MARK[st]} {t(`al.st.${st}` as Key)}</td>
                 <td class="sym">{targetText(a)}</td>
                 <td class="cond">
@@ -173,8 +173,8 @@ onMount(() => root?.focus())
         </thead>
         <tbody>
           {#each hist as f, i (f.id)}
-            {@const c = f.conditions[0]}
-            <tr class:sel={i === sel} class:unread={!f.read} onclick={() => (sel = i)} ondblclick={() => openFire(f)}>
+            {const c = $derived(f.conditions[0])}
+            <tr class={{ sel: i === sel, unread: !f.read }} onclick={() => (sel = i)} ondblclick={() => openFire(f)}>
               <td class="num">{atText(f.at)}</td>
               <td class="sym">{f.screenId ? targetText({ target: { kind: 'screen', screenId: f.screenId } }) : targetText({ target: { kind: 'symbol', id: f.instrument } })}</td>
               <td class="cond">

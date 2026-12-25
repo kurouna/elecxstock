@@ -196,9 +196,9 @@ onMount(() =>
       <tbody>
         {#each rows as r, i (i)}
           {#if r.kind === 'h'}
-            {@const k = items.indexOf(r)}
-            {@const v = r.v}
-            <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, idOf(r.h))} ondragend={endSymbolDrag} class:sel={k === sel} onclick={() => { sel = k; send() }} ondblclick={() => editHolding(r.h)}>
+            {const k = $derived(items.indexOf(r))}
+            {const v = $derived(r.v)}
+            <tr draggable="true" ondragstart={(e) => startSymbolDrag(e, idOf(r.h))} ondragend={endSymbolDrag} class={{ sel: k === sel }} onclick={() => { sel = k; send() }} ondblclick={() => editHolding(r.h)}>
               <td class="l code">{codeOf(idOf(r.h)) || r.h.code}</td>
               <td class="l name">{nm(r.h)}</td>
               <td>{secret(fmt(r.h.quantity, 0))}</td>

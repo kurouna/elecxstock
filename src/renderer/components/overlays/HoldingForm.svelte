@@ -141,13 +141,13 @@ onMount(() => (holding ? qtyEl : codeEl)?.focus())
         onkeydown={codeKey}
         onfocus={() => (codeFocused = true)}
         onblur={() => setTimeout(() => (codeFocused = false), 150)} />
-      <span class="nm" class:muted={!name}>{name || t('hold.codeHint')}</span>
+      <span class={['nm', { muted: !name }]}>{name || t('hold.codeHint')}</span>
     </label>
     {#if showCands}
       <ul class="cands" role="listbox" aria-label={t('hold.code')}>
         {#each cands as x, i (x.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <li role="option" aria-selected={i === ci} class:sel={i === ci} onmousedown={(e) => { e.preventDefault(); pick(x) }} onmousemove={() => (ci = i)}>
+          <li role="option" aria-selected={i === ci} class={{ sel: i === ci }} onmousedown={(e) => { e.preventDefault(); pick(x) }} onmousemove={() => (ci = i)}>
             <span class="c num">{x.code}</span><span class="n">{app.settings.lang === 'en' && x.nameEn ? x.nameEn : x.nameJa}</span><span class="m muted">{t(`mkt.${x.market}` as Key)}</span>
           </li>
         {/each}

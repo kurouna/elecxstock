@@ -21,7 +21,7 @@ const offline = $derived(app.provider.offline || app.provider.paused)
     <button type="button" class="seg" onclick={() => runAction('help')}>{t('status.help')} <kbd>{keyOf('help')}</kbd></button>
   {:else}
   <span title={offline ? t('status.connOff') : t('status.connOk')}>
-    <span class="dot" class:off={offline} aria-hidden="true"></span>{t('status.lastUpdate')}
+    <span class={['dot', { off: offline }]} aria-hidden="true"></span>{t('status.lastUpdate')}
     <span class="num">{app.status?.lastUpdate ? dateTime(app.status.lastUpdate) : t('status.never')}</span>
   </span>
   <button type="button" class="seg job" title={t('act.jobs')} onclick={() => runAction('jobs')}>

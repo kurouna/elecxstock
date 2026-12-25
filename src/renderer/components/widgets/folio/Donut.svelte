@@ -62,15 +62,15 @@ $effect(() => {
 </script>
 
 <!-- 狭いカードでは、ドーナツを上・一覧を下に重ねて名前を切らない（さらに狭ければドーナツをやめて横棒） -->
-<div class="donut" class:stack={w >= 360 && w < 520} bind:clientWidth={w}>
+<div class={['donut', { stack: w >= 360 && w < 520 }]} bind:clientWidth={w}>
   {#if w >= 360}
     <svg viewBox="-8 -8 216 216" aria-label={t('folio.dshare')}>
       {#each slices as sl, i (i)}
-        {@const on = i === active}
-        {@const dim = (active >= 0 && !on) || (sl.item ? isDim(sl.item.g) : false)}
-        {@const am = (sl.a0 + sl.a1) / 2}
+        {const on = $derived(i === active)}
+        {const dim = $derived((active >= 0 && !on) || (sl.item ? isDim(sl.item.g) : false))}
+        {const am = $derived((sl.a0 + sl.a1) / 2)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <g class="sl" class:on style:transform={on ? `translate(${(7 * Math.cos(am)).toFixed(2)}px, ${(7 * Math.sin(am)).toFixed(2)}px)` : 'none'} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}>
+        <g class={['sl', { on }]} style:transform={on ? `translate(${(7 * Math.cos(am)).toFixed(2)}px, ${(7 * Math.sin(am)).toFixed(2)}px)` : 'none'} onmouseenter={() => (hov = i)} onmouseleave={() => (hov = -1)}>
           <path d={arcPath(sl.a0, sl.a1, 100, 64)} fill={on ? 'var(--gold)' : colorOf(i, !sl.item)} opacity={dim ? 0.35 : 1}><title>{tipOf(i)}</title></path>
           {#if sl.a1 - sl.a0 > 0.32}
             <text x={100 + 82 * Math.cos(am)} y={100 + 82 * Math.sin(am) + 4} class="pct" opacity={dim ? 0.4 : 1}>{((sl.value / total) * 100).toFixed(0)}%</text>
@@ -88,10 +88,10 @@ $effect(() => {
       {/if}
     </svg>
   {/if}
-  <div class="shr" class:bars={w < 360} bind:this={shr}>
+  <div class={['shr', { bars: w < 360 }]} bind:this={shr}>
     {#each list as g, i (g.key)}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="r" class:sel={i === s} class:dim={isDim(g)} title={donutTip(g, total, label(g), byCode, t)} onclick={() => onpick(i)} onmouseenter={() => (hov = sliceOf(i))} onmouseleave={() => (hov = -1)}>
+      <div class={['r', { sel: i === s, dim: isDim(g) }]} title={donutTip(g, total, label(g), byCode, t)} onclick={() => onpick(i)} onmouseenter={() => (hov = sliceOf(i))} onmouseleave={() => (hov = -1)}>
         <span class="nm"><i class="sw" style:background={i === s ? 'var(--gold)' : colorOf(Math.min(i, restFrom), i >= restFrom)}></i>{label(g)}</span>
         {#if w < 360}<span class="sb"><i style:width={`${(g.annual / list[0]!.annual) * 100}%`}></i></span>{/if}
         <span class="num">{manYen(g.annual)}</span>

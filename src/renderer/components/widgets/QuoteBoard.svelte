@@ -370,13 +370,13 @@ async function showTip(id: InstrumentId, ev: MouseEvent) {
 </script>
 
 {#snippet detailMain(id: InstrumentId)}
-  {@const m = app.metrics.get(id)}
-  {@const v = view(m?.chg, m?.close)}
+  {const m = $derived(app.metrics.get(id))}
+  {const v = $derived(view(m?.chg, m?.close))}
   <span class="dt">{t('qb.close')}</span><span class={`num ${v.cls}`}>{px(m?.close)}</span>
   <span class="dt">{t('qb.chg')}</span><span class={`num ${v.cls}`}>{v.arrow}{chgText(m?.chg, m?.close)}（{pctText(m?.chgPct)}）</span>
 {/snippet}
 {#snippet detailRest(id: InstrumentId)}
-  {@const m = app.metrics.get(id)}
+  {const m = $derived(app.metrics.get(id))}
   <span class="dt">{t('qb.prev')}</span><span class="num">{px(prevCloseOf(m))}</span>
   <span class="dt">{t('qb.turnover')}</span><span class="num">{oku(m?.turnover).n}{oku(m?.turnover).u}</span>
   <span class="dt">{t('qb.range52')}</span><span class="num">{px(m?.lo52)} – {px(m?.hi52)}</span>
@@ -393,9 +393,9 @@ async function showTip(id: InstrumentId, ev: MouseEvent) {
   {/if}
 </PaneHeader>
 <div class="bar2">
-  <div class="tabs" role="tablist" bind:this={tabsEl} use:hscroll>
+  <div class="tabs" role="tablist" bind:this={tabsEl} {@attach hscroll}>
     {#each sources as s (s)}
-      {@const n = srcCount(s)}
+      {const n = $derived(srcCount(s))}
       <button type="button" role="tab" aria-selected={s === src} title={`${srcLabel(s)} (G / Ctrl+PageDown)`} onclick={() => setSrc(s)}>
         {srcLabel(s)}{#if n != null}<span class="count num">{n}</span>{/if}
       </button>
@@ -416,10 +416,10 @@ async function showTip(id: InstrumentId, ev: MouseEvent) {
 {#if st.idx}
   <div class="idx">
     {#each QB_INDEX_IDS as id (id)}
-      {@const m = app.metrics.get(id)}
-      {@const d = priceDigits(id)}
-      {@const v = view(m?.chg, m?.close, d)}
-      <div class={`icard ${v.cls}`} class:stale={m?.stale}>
+      {const m = $derived(app.metrics.get(id))}
+      {const d = $derived(priceDigits(id))}
+      {const v = $derived(view(m?.chg, m?.close, d))}
+      <div class={[`icard ${v.cls}`, { stale: m?.stale }]}>
         <span class="n">{refOf(id)?.name[lang] ?? nameOf(id)}{#if id.startsWith('JP:')}<span class="cd num">{codeOf(id)}</span>{/if}</span>
         <span class="v num">{#if m?.stale && m.asOf}<span class="sd">{shortDate(m.asOf)}</span>{/if}{px(m?.close, d)}</span>
         <span class="c num">{v.arrow}{chgText(m?.chg, m?.close, d)} ({pctText(m?.chgPct)})</span>
@@ -428,7 +428,7 @@ async function showTip(id: InstrumentId, ev: MouseEvent) {
   </div>
 {/if}
 {#if !loading && flat.length}
-  {@const share = breadthShares(breadth)}
+  {const share = $derived(breadthShares(breadth))}
   <div class="breadth">
     <span class="side up"><span class="lb">▲ {t('qb.up')}</span><b class="num">{breadth.up}</b></span>
     <span class="mid">
@@ -453,18 +453,16 @@ async function showTip(id: InstrumentId, ev: MouseEvent) {
   {:else}
     {#each groups as g (g.key ?? '')}
       {#if g.key != null}
-        {@const b = boardBreadth(g.items)}
+        {const b = $derived(boardBreadth(g.items))}
         <div class="ghead">{groupLabel(g.key)}<span class="gc num"><span class="up">▲{b.up}</span> <span class="down">▼{b.down}</span> {t('qb.avg')} <span class={cls(b.avgPct, 2)}>{pctText(b.avgPct)}</span></span></div>
       {/if}
       {#each g.items as x (x.id)}
-        {@const i = indexOfId.get(x.id) ?? -1}
-        {@const m = x.m}
-        {@const v = view(m?.chg, m?.close)}
+        {const i = $derived(indexOfId.get(x.id) ?? -1)}
+        {const m = $derived(x.m)}
+        {const v = $derived(view(m?.chg, m?.close))}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
-          class={`card ${v.cls}`}
-          class:sel={i === sel}
-          class:stale={m?.stale}
+          class={[`card ${v.cls}`, { sel: i === sel, stale: m?.stale }]}
           role="gridcell"
           tabindex="-1"
           aria-selected={i === sel}
@@ -484,7 +482,7 @@ async function showTip(id: InstrumentId, ev: MouseEvent) {
     {/each}
   {/if}
 </div>
-<div class="qbfoot" class:hide={!cur}>
+<div class={['qbfoot', { hide: !cur }]}>
   {#if cur}
     <div class="dl"><b>{nameOf(cur.id)}</b> <span class="cd dim">{codeOf(cur.id)}</span> <span class="dim">{marketText(cur.id)}・{sectorText(cur.id)}</span> {@render detailMain(cur.id)}</div>
     <div class="dl">{@render detailRest(cur.id)}</div>

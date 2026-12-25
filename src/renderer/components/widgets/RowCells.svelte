@@ -28,7 +28,7 @@ $effect(() => {
 
 {#each cols as c (c.id)}
   {#if c.id === 'star'}
-    <td class="l"><button type="button" class="star" class:on={isFav(id)} onclick={(e) => { e.stopPropagation(); toggleFav(id) }} aria-label="favorite">★</button></td>
+    <td class="l"><button type="button" class={['star', { on: isFav(id) }]} onclick={(e) => { e.stopPropagation(); toggleFav(id) }} aria-label="favorite">★</button></td>
   {:else if c.id === 'code'}
     <td class="l code">{codeOf(id)}</td>
   {:else if c.id === 'name'}
@@ -38,7 +38,7 @@ $effect(() => {
       {#if m?.anomaly || m?.gapSuspect}<span class="tag warn" title={anomalyHint()}>!</span>{/if}
     </td>
   {:else}
-    {@const v = c.cell(id)}
-    <td class:l={c.l} class={`${v.c ?? ''} ${c.id === 'price.close' && flash ? `flash-${flash}` : ''}`}>{v.t}{#if v.u}<span class="unit">{v.u}</span>{/if}</td>
+    {const v = $derived(c.cell(id))}
+    <td class={[`${v.c ?? ''} ${c.id === 'price.close' && flash ? `flash-${flash}` : ''}`, { l: c.l }]}>{v.t}{#if v.u}<span class="unit">{v.u}</span>{/if}</td>
   {/if}
 {/each}

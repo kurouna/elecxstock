@@ -740,7 +740,7 @@ onMount(() =>
     <span class="src" title={srcName}>{srcName} · {t('sim.items', { n: srcIds?.length ?? 0 })}</span>
   {/if}
   {#if result}
-    <button type="button" class="badge" class:warn={warnCount > 0} title={t('sim.badgeHint')} onclick={() => selectCard('basis')}>
+    <button type="button" class={['badge', { warn: warnCount > 0 }]} title={t('sim.badgeHint')} onclick={() => selectCard('basis')}>
       {warnCount ? '⚠ ' : ''}{t('sim.badge', { n: warnCount || notes.length })}
     </button>
     {#if (result.excluded.length || result.total > result.ids.length) && tab === 'past'}<span class="badge plain">{t('sim.excludedBadge', { n: result.excluded.length + result.total - result.ids.length })}</span>{/if}
@@ -749,14 +749,14 @@ onMount(() =>
 </PaneHeader>
 <div class="sub">
   <span class="nav" role="tablist">
-    <button type="button" role="tab" aria-selected={tab === 'past'} class:on={tab === 'past'} onclick={() => setTab('past')}>{t('sim.tab.past')} <kbd>PgUp</kbd></button>
-    <button type="button" role="tab" aria-selected={tab === 'fwd'} class:on={tab === 'fwd'} onclick={() => setTab('fwd')}>{t('sim.tab.fwd')} <kbd>PgDn</kbd></button>
+    <button type="button" role="tab" aria-selected={tab === 'past'} class={{ on: tab === 'past' }} onclick={() => setTab('past')}>{t('sim.tab.past')} <kbd>PgUp</kbd></button>
+    <button type="button" role="tab" aria-selected={tab === 'fwd'} class={{ on: tab === 'fwd' }} onclick={() => setTab('fwd')}>{t('sim.tab.fwd')} <kbd>PgDn</kbd></button>
   </span>
   <div class="cfg">
     {#if pane.link}
       <span class="scope" role="radiogroup" aria-label={t('sim.scope.label')} title={`${t('sim.scope.label')} (O)`}>
-        <button type="button" role="radio" aria-checked={isOne} class:on={isOne} onclick={() => isOne || steps.scope()}>{t('sim.scope.one')}</button>
-        <button type="button" role="radio" aria-checked={!isOne} class:on={!isOne} onclick={() => isOne && steps.scope()}>{t('sim.scope.group')}</button>
+        <button type="button" role="radio" aria-checked={isOne} class={{ on: isOne }} onclick={() => isOne || steps.scope()}>{t('sim.scope.one')}</button>
+        <button type="button" role="radio" aria-checked={!isOne} class={{ on: !isOne }} onclick={() => isOne && steps.scope()}>{t('sim.scope.group')}</button>
       </span>
     {/if}
     <span class="sent">
@@ -775,7 +775,7 @@ onMount(() =>
     <button type="button" class="tok" title={`${t('sim.sc.title')} (K)`} onclick={() => void pickScenario()}>{t('sim.sc.title')}…</button>
   </div>
 </div>
-<div class="body" bind:this={body} class:calc={loading} data-runs={runs}>
+<div class={['body', { calc: loading }]} bind:this={body} data-runs={runs}>
   <div class="sr" role="status" aria-live="polite">{loading ? t('sim.loading') : announce}</div>
   {#if loading}
     <div class="loader">
@@ -805,10 +805,10 @@ onMount(() =>
       </ul>
     </div>
   {:else}
-    <div class="grid {tab}" class:one={isOne} data-testid={`sim-${tab}`}>
+    <div class={[`grid ${tab}`, { one: isOne }]} data-testid={`sim-${tab}`}>
       {#if tab === 'past' && past && hs}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <section class="card c-hero" class:sel={card === 'hero'} data-card="hero" role="group" aria-label={t('sim.h.now')} aria-current={card === 'hero'} onmousedown={() => (card = 'hero')}>
+        <section class={['card c-hero', { sel: card === 'hero' }]} data-card="hero" role="group" aria-label={t('sim.h.now')} aria-current={card === 'hero'} onmousedown={() => (card = 'hero')}>
           <h3>{settings.from ? t('sim.h.titleFrom', { d: past.base, a: yen(past.principal, lang) }) : t('sim.h.title', { y: settings.years, a: yen(past.principal, lang) })}{#if settings.monthly > 0}{t('sim.h.titleDca', { m: yen(settings.monthly, lang) })}{/if} <span class="dim">→ {t('sim.h.now')}</span></h3>
           <div class="big num" data-testid="sim-wealth">{yen(past.hero.wealth, lang)}<span class="unit">{lang === 'ja' ? '円' : ''}</span>
             <span class={`chg ${past.hero.totalPct >= 0 ? 'up' : 'down'}`}>{pct(past.hero.totalPct)}</span>
@@ -833,15 +833,15 @@ onMount(() =>
             {#if showEtf && past.etfPct != null}<div><dt>{t('sim.h.vsEtf')}</dt><dd class="num">{pct(past.hero.totalPct - past.etfPct)}</dd></div>{/if}
             {#if showPeer && past.peerPct != null}<div><dt>{t('sim.h.vsPeer')}</dt><dd class="num">{pct(past.hero.totalPct - past.peerPct)}</dd></div>{/if}
             {#if isOne && past.rows[0]}
-              {@const r0 = past.rows[0]}
+              {const r0 = $derived(past.rows[0])}
               <div><dt>{t('sim.c.buy')}</dt><dd class="num">{r0.buy.toLocaleString(undefined, { maximumFractionDigits: r0.buy < 1000 ? 1 : 0 })}{r0.monthly ? ` (${t('sim.mark.monthly')})` : ''}</dd></div>
               <div><dt>{t('sim.c.shares')}</dt><dd class="num">{r0.shares.toFixed(1)}</dd></div>
               <div><dt>{t('sim.c.rank')}</dt><dd class="num">{r0.rank ? `${r0.rank.k}/${r0.rank.n}${r0.rank.s17 ? '*' : ''}` : '—'}</dd></div>
-              <div><dt title={t('sim.cutsHint')}>{t('sim.c.cuts')} ⓘ</dt><dd class="num" class:down={r0.cuts > 0}>{r0.cuts}</dd></div>
+              <div><dt title={t('sim.cutsHint')}>{t('sim.c.cuts')} ⓘ</dt><dd class={['num', { down: r0.cuts > 0 }]}>{r0.cuts}</dd></div>
             {/if}
           </dl>
         </section>
-        <section class="card c-hist" class:sel={card === 'hist'} data-card="hist" role="group" aria-label={t('sim.hist')} aria-current={card === 'hist'}>
+        <section class={['card c-hist', { sel: card === 'hist' }]} data-card="hist" role="group" aria-label={t('sim.hist')} aria-current={card === 'hist'}>
           <h3>{t('sim.hist')} <span class="dim">{t('sim.histSub')}</span>
             <span class="right legend">
               <span class="sw port"></span>{portLabel}
@@ -889,19 +889,19 @@ onMount(() =>
             {/if}
           </div>
         </section>
-        <section class="card c-years" class:sel={card === 'years'} data-card="years" role="group" aria-label={t('sim.years')} aria-current={card === 'years'}>
+        <section class={['card c-years', { sel: card === 'years' }]} data-card="years" role="group" aria-label={t('sim.years')} aria-current={card === 'years'}>
           <h3>{t('sim.years')} <span class="dim">{t('sim.yearsSub')}</span>
             {#if settings.reinvest}<span class="right legend"><span class="sw inc"></span>{t('sim.l.div')}<span class="sw extra"></span>{t('sim.l.extra')}</span>{/if}
           </h3>
           <div class="chart bars" bind:clientWidth={yw} bind:clientHeight={yh}>
             {#if yw > 40 && yh > 40}
-              {@const n = past.years.length}
-              {@const bw = Math.min(56, (yw / n) * 0.6)}
+              {const n = $derived(past.years.length)}
+              {const bw = $derived(Math.min(56, (yw / n) * 0.6))}
               <svg viewBox={`0 0 ${yw} ${yh}`} aria-label={t('sim.years')}>
                 {#each past.years as y, i (y.year)}
-                  {@const x = (yw * (i + 0.5)) / n}
-                  {@const hgt = ((yh - 34) * y.received) / ymax}
-                  {@const he = ((yh - 34) * y.extra) / ymax}
+                  {const x = $derived((yw * (i + 0.5)) / n)}
+                  {const hgt = $derived(((yh - 34) * y.received) / ymax)}
+                  {const he = $derived(((yh - 34) * y.extra) / ymax)}
                   <rect x={x - bw / 2} y={yh - 16 - hgt} width={bw} height={hgt} class="bar inc" />
                   {#if he > 0}<rect x={x - bw / 2} y={yh - 16 - hgt} width={bw} height={he} class="bar extra" />{/if}
                   <text x={x} y={yh - 20 - hgt} class="ax mid num">{yen(y.received, lang)}</text>
@@ -912,19 +912,19 @@ onMount(() =>
           </div>
         </section>
         {#if !isOne}
-          <section class="card c-wf" class:sel={card === 'wf'} data-card="wf" role="group" aria-label={t('sim.wf')} aria-current={card === 'wf'} data-testid="sim-wf">
+          <section class={['card c-wf', { sel: card === 'wf' }]} data-card="wf" role="group" aria-label={t('sim.wf')} aria-current={card === 'wf'} data-testid="sim-wf">
             <h3>{t('sim.wf')} <span class="dim">{t('sim.wfSub')}</span></h3>
             {#if past.decomp}
-              {@const steps = decompSteps(past.decomp)}
-              {@const lo = Math.min(0, ...steps.map((x) => Math.min(x.from, x.to)))}
-              {@const hi = Math.max(0, ...steps.map((x) => Math.max(x.from, x.to)))}
-              {@const sx = (v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0)}
+              {const steps = $derived(decompSteps(past.decomp))}
+              {const lo = $derived(Math.min(0, ...steps.map((x) => Math.min(x.from, x.to))))}
+              {const hi = $derived(Math.max(0, ...steps.map((x) => Math.max(x.from, x.to))))}
+              {const sx = $derived((v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0))}
               <div class="wf">
                 {#each steps as x (x.k)}
-                  <div class="wfrow" class:total={x.k === 'total'}>
+                  <div class={['wfrow', { total: x.k === 'total' }]}>
                     <span class="wfl">{t(`sim.wf.${x.k}` as Key)}</span>
                     <span class="wfbar"><i class={x.k === 'total' || x.k === 'etf' ? 'base' : x.v >= 0 ? 'pos' : 'neg'} style:left={`${sx(Math.min(x.from, x.to))}%`} style:width={`${Math.max(0.6, Math.abs(sx(x.to) - sx(x.from)))}%`}></i><b class="zero" style:left={`${sx(0)}%`}></b></span>
-                    <span class="wfv num" class:up={x.k !== 'etf' && x.k !== 'total' && x.v > 0} class:down={x.k !== 'etf' && x.k !== 'total' && x.v < 0}>{pct(x.v)}</span>
+                    <span class={['wfv num', { up: x.k !== 'etf' && x.k !== 'total' && x.v > 0, down: x.k !== 'etf' && x.k !== 'total' && x.v < 0 }]}>{pct(x.v)}</span>
                   </div>
                 {/each}
               </div>
@@ -933,12 +933,12 @@ onMount(() =>
               <div class="dim">{t(settings.monthly > 0 ? 'sim.dcaNone' : 'sim.wfNone')}</div>
             {/if}
           </section>
-          <section class="card c-luck" class:sel={card === 'luck'} data-card="luck" role="group" aria-label={t('sim.luck')} aria-current={card === 'luck'} data-testid="sim-luck">
+          <section class={['card c-luck', { sel: card === 'luck' }]} data-card="luck" role="group" aria-label={t('sim.luck')} aria-current={card === 'luck'} data-testid="sim-luck">
             <h3>{t('sim.luck')} <span class="dim">{t('sim.luckSub')}</span></h3>
             {#if past.luck}
-              {@const l = past.luck}
-              {@const bmax = Math.max(1, ...l.bins)}
-              {@const sx = (v: number) => (l.hi > l.lo ? ((v - l.lo) / (l.hi - l.lo)) * 100 : 50)}
+              {const l = $derived(past.luck)}
+              {const bmax = $derived(Math.max(1, ...l.bins))}
+              {const sx = $derived((v: number) => (l.hi > l.lo ? ((v - l.lo) / (l.hi - l.lo)) * 100 : 50))}
               <div class="luckline">{t('sim.luckPos', { p: pct(l.pct, 0, false), q: pct(1 - l.pct, 0, false) })}</div>
               <div class="hist" aria-hidden="true">
                 {#each l.bins as b, i (i)}<i style:height={`${(b / bmax) * 100}%`}></i>{/each}
@@ -955,7 +955,7 @@ onMount(() =>
       {/if}
       {#if tab === 'fwd' && fwd}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <section class="card c-hero" class:sel={card === 'hero'} data-card="hero" role="group" aria-label={t('sim.f.y1')} aria-current={card === 'hero'} onmousedown={() => (card = 'hero')}>
+        <section class={['card c-hero', { sel: card === 'hero' }]} data-card="hero" role="group" aria-label={t('sim.f.y1')} aria-current={card === 'hero'} onmousedown={() => (card = 'hero')}>
           <h3>{t(fwd.held ? 'sim.f.titleHeld' : 'sim.f.title', { a: money(fwd.amount) })} <span class="dim">→ {t('sim.f.y1')}</span></h3>
           <div class="big num gold" data-testid="sim-y1">{money(fwd.y1)}<span class="unit">{lang === 'ja' ? '円' : ''}</span></div>
           <dl class="kpi">
@@ -967,7 +967,7 @@ onMount(() =>
               <div><dt>{t('sim.l.stress')}</dt><dd class="dim">{t('sim.f.stressNone')}</dd></div>
             {/if}
             {#if isOne && fwd.rows[0]}
-              {@const f0 = fwd.rows[0]}
+              {const f0 = $derived(fwd.rows[0])}
               <div><dt>{t('sim.c.d0')}</dt><dd class="num">{f0.d0.toFixed(f0.d0 < 100 ? 2 : 0)}{f0.short ? ` (${t('sim.mark.short')})` : ''}</dd></div>
               <div><dt>{t('sim.c.years')}</dt><dd class="num">{f0.years}</dd></div>
               <div><dt>{t('sim.c.g')}</dt><dd class="num">{((gc) => (typeof gc === 'number' ? pct(gc) : t(gc)))(growthCell(settings.method, f0.g))}</dd></div>
@@ -983,7 +983,7 @@ onMount(() =>
             {/if}
           </div>
         </section>
-        <section class="card c-fy" class:sel={card === 'fy'} data-card="fy" role="group" aria-label={t('sim.fy')} aria-current={card === 'fy'}>
+        <section class={['card c-fy', { sel: card === 'fy' }]} data-card="fy" role="group" aria-label={t('sim.fy')} aria-current={card === 'fy'}>
           <h3>{t('sim.fy')} <span class="dim">{t('sim.fySub')}</span>
             <span class="right legend">
               <span class="sw cumf"></span>{t('sim.fy.lCum')}
@@ -995,15 +995,15 @@ onMount(() =>
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="chart" bind:clientWidth={fw} bind:clientHeight={fh} onmousemove={fyMove} onmouseleave={() => (fcross = -1)}>
             {#if fyGeom}
-              {@const g = fyGeom}
+              {const g = $derived(fyGeom)}
               <svg viewBox={`0 0 ${fw} ${fh}`} aria-label={t('sim.fy')} data-testid="sim-fy">
                 <!-- 上: その年の配当の金額の帯（年の位置にそろえる。金額と前年比） -->
                 <g data-testid="sim-fy-strip">
                   <text x={g.pad.l} y={g.strip.y - 4} class="ax">{t('sim.fy.year')}</text>
                   <rect x={g.pad.l} y={g.strip.y} width={g.iw} height={g.strip.h} rx="3" class="strip" />
                   {#each g.strip.cells as c (c.i)}
-                    <text x={c.x} y={g.strip.y + 13} class="sv mid num" class:hl={c.i === fci}>{money(c.v)}</text>
-                    <text x={c.x} y={g.strip.y + 25} class="sy mid num" class:up={c.yoy != null && c.yoy > 5e-4} class:down={c.yoy != null && c.yoy < -5e-4}>{c.yoy == null ? '—' : pct(c.yoy)}</text>
+                    <text x={c.x} y={g.strip.y + 13} class={['sv mid num', { hl: c.i === fci }]}>{money(c.v)}</text>
+                    <text x={c.x} y={g.strip.y + 25} class={['sy mid num', { up: c.yoy != null && c.yoy > 5e-4, down: c.yoy != null && c.yoy < -5e-4 }]}>{c.yoy == null ? '—' : pct(c.yoy)}</text>
                   {/each}
                 </g>
                 <!-- 下段: 累計 -->
@@ -1014,7 +1014,7 @@ onMount(() =>
                 {/each}
                 <path class="area cumf" d={`M${g.slot(0).l},${g.bot.y0}${g.cum.map((v, i) => `L${g.slot(i).l},${g.bot.y(v)}L${g.slot(i).r},${g.bot.y(v)}`).join('')}L${g.slot(g.n - 1).r},${g.bot.y0}Z`} />
                 {#if g.band}
-                  {@const b = g.band}
+                  {const b = $derived(g.band)}
                   <path class="bandarea" d={`M${b.c90.map((v, i) => `${i ? 'L' : ''}${g.slot(i).l},${g.bot.y(v)}L${g.slot(i).r},${g.bot.y(v)}`).join('')}${[...b.c10].reverse().map((v, k) => { const i = b.c10.length - 1 - k; return `L${g.slot(i).r},${g.bot.y(v)}L${g.slot(i).l},${g.bot.y(v)}` }).join('')}Z`} />
                 {/if}
                 {#if !g.stressSame}
@@ -1025,7 +1025,7 @@ onMount(() =>
                   <line x1={g.pad.l} x2={fw - g.pad.r} y1={g.bot.y(g.principal)} y2={g.bot.y(g.principal)} class="base" />
                 {/if}
                 {#if g.payback >= 0}
-                  {@const pg = pillGeom(g.x(g.payback), fw - g.pad.r, t('sim.payback'))}
+                  {const pg = $derived(pillGeom(g.x(g.payback), fw - g.pad.r, t('sim.payback')))}
                   <line x1={g.x(g.payback)} x2={g.x(g.payback)} y1={g.bot.y0 - g.bot.h} y2={g.bot.y0} class="cross" />
                   <rect class="pill" x={pg.x} y={g.bot.y0 - g.bot.h - 2} width={pg.w} height="14" rx="3" />
                   <text x={pg.x + 4} y={g.bot.y0 - g.bot.h + 8} class="ax">{t('sim.payback')}</text>
@@ -1052,7 +1052,7 @@ onMount(() =>
           </div>
         </section>
         <!-- 評価額の幅（docs/design-value-band.md §2.4）。十字線は年ごとの見込みと年の番号で共有する -->
-        <section class="card c-val" class:sel={card === 'val'} data-card="val" role="group" aria-label={t(fwd.held ? 'sim.valHeld' : 'sim.val')} aria-current={card === 'val'} data-testid="sim-val">
+        <section class={['card c-val', { sel: card === 'val' }]} data-card="val" role="group" aria-label={t(fwd.held ? 'sim.valHeld' : 'sim.val')} aria-current={card === 'val'} data-testid="sim-val">
           <h3>{t(fwd.held ? 'sim.valHeld' : 'sim.val')} <span class="dim">{t('sim.valSub')}</span>
             {#if fwd.value}
               <span class="right legend">
@@ -1066,17 +1066,17 @@ onMount(() =>
             <div class="vhead" data-testid="sim-val-head">
               <span class="vyr">{t('sim.val.head', { n: vHead.year })}</span>
               <span class="vlo num">{money(vHead.lo)}</span>
-              {#if vHead.rel != null}<span class="vrel num" class:up={vHead.rel > 5e-4} class:down={vHead.rel < -5e-4}>{t(fwd.held ? 'sim.val.relHeld' : 'sim.val.rel', { p: pct(vHead.rel, 0) })}</span>{/if}
+              {#if vHead.rel != null}<span class={['vrel num', { up: vHead.rel > 5e-4, down: vHead.rel < -5e-4 }]}>{t(fwd.held ? 'sim.val.relHeld' : 'sim.val.rel', { p: pct(vHead.rel, 0) })}</span>{/if}
               <span class="dim">{t('sim.val.range')}</span>
               <span class="vhi num">{money(vHead.hi)}</span>
               <span class="vrv">· {t('sim.val.recv')} <b class="num">{money(vHead.recv)}</b></span>
               <!-- 打ち切りの札は出し入れせず、場所を取ったまま見えなくする（見出しの高さ・図の位置を変えない） -->
-              <span class="vcapw" class:on={vYear.capped}><span class="vcap">{t('sim.val.capped')}</span><span class="dim">{t('sim.val.cappedWhy', { n: fwd.value.years })}</span></span>
+              <span class={['vcapw', { on: vYear.capped }]}><span class="vcap">{t('sim.val.capped')}</span><span class="dim">{t('sim.val.cappedWhy', { n: fwd.value.years })}</span></span>
             </div>
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="chart" bind:clientWidth={vw} bind:clientHeight={vh} onmousemove={valMove} onmouseleave={() => (fcross = -1)}>
               {#if vGeom}
-                {@const g = vGeom}
+                {const g = $derived(vGeom)}
                 <svg viewBox={`0 0 ${vw} ${vh}`} aria-label={t('sim.val')} data-testid="sim-val-chart">
                   {#each g.ticks as v (v)}
                     <line x1={g.pad.l} x2={vw - g.pad.r} y1={g.y(v)} y2={g.y(v)} class="grid" />
@@ -1109,20 +1109,20 @@ onMount(() =>
           <div class="vdrop" data-testid="sim-drop">
             {#if dRead}
               <span class="vdk" title={t('sim.n.drop', { y: dRead.year, p: pct((fwd.drop?.ratio ?? 1) - 1) })}>{t('sim.drop', { y: dRead.year })} ⓘ</span>
-              <span>{t('sim.drop.y1')} <b class="num">{money(dRead.v1)}</b>{#if dRead.rel != null} <span class="num" class:up={dRead.rel > 5e-4} class:down={dRead.rel < -5e-4}>{pct(dRead.rel, 0)}</span>{/if}{#if dRead.src}<span class="dim">{dRead.src === 's17' ? ` (${t('sim.mark.s17')})` : dRead.src === 'market' ? ` (${t('sim.mark.market')})` : ''}</span>{/if}</span>
+              <span>{t('sim.drop.y1')} <b class="num">{money(dRead.v1)}</b>{#if dRead.rel != null} <span class={['num', { up: dRead.rel > 5e-4, down: dRead.rel < -5e-4 }]}>{pct(dRead.rel, 0)}</span>{/if}{#if dRead.src}<span class="dim">{dRead.src === 's17' ? ` (${t('sim.mark.s17')})` : dRead.src === 'market' ? ` (${t('sim.mark.market')})` : ''}</span>{/if}</span>
               <span class="vback">· {#if dRead.back.kind === 'above'}{t(fwd.held ? 'sim.drop.aboveHeld' : 'sim.drop.above')}{:else if dRead.back.kind === 'noDiv'}{t('sim.drop.noDiv')}{:else if dRead.back.kind === 'year'}{t(fwd.held ? 'sim.drop.backHeld' : 'sim.drop.back', { n: dRead.back.n })}{:else}{t(fwd.held ? 'sim.drop.neverHeld' : 'sim.drop.never', { h: settings.horizon })}{/if}</span>
             {:else}
               <span class="dim">{t('sim.drop.none')}</span>
             {/if}
           </div>
         </section>
-        <section class="card c-cal" class:sel={card === 'cal'} data-card="cal" role="group" aria-label={t('sim.cal')} aria-current={card === 'cal'}>
+        <section class={['card c-cal', { sel: card === 'cal' }]} data-card="cal" role="group" aria-label={t('sim.cal')} aria-current={card === 'cal'}>
           <h3>{t('sim.cal')}
             <span class="right"><button type="button" class="tok" title="V" onclick={steps.receipt}>{t(view.receipt ? 'sim.cal.receipt' : 'sim.cal.ex')}</button></span>
           </h3>
           <div class="months">
             {#each monthTotals as v, m (m)}
-              <button type="button" class="mcol" class:on={m === msel} onclick={() => { card = 'cal'; msel = msel === m ? -1 : m }}>
+              <button type="button" class={['mcol', { on: m === msel }]} onclick={() => { card = 'cal'; msel = msel === m ? -1 : m }}>
                 <span class="mbar" style:height={`${(v / mmax) * 100}%`}>
                   {#each monthBy.filter((x) => (x.ms[m] ?? 0) > 0) as x (x.id)}<i style:flex-grow={x.ms[m]}></i>{/each}
                 </span>
@@ -1140,7 +1140,7 @@ onMount(() =>
           </div>
         </section>
         {#if !isOne}
-          <section class="card c-sens" class:sel={card === 'sens'} data-card="sens" role="group" aria-label={t('sim.sens')} aria-current={card === 'sens'} data-testid="sim-sens">
+          <section class={['card c-sens', { sel: card === 'sens' }]} data-card="sens" role="group" aria-label={t('sim.sens')} aria-current={card === 'sens'} data-testid="sim-sens">
             <h3>{t('sim.sens')} <span class="dim">{t('sim.sensSub')}</span></h3>
             {#if sens.length}
               <ul class="sens">
@@ -1158,14 +1158,14 @@ onMount(() =>
           </section>
         {/if}
       {/if}
-      <section class="card c-basis" class:sel={card === 'basis'} data-card="basis" role="group" aria-label={t('sim.basisTitle')} aria-current={card === 'basis'} data-testid="sim-basis">
+      <section class={['card c-basis', { sel: card === 'basis' }]} data-card="basis" role="group" aria-label={t('sim.basisTitle')} aria-current={card === 'basis'} data-testid="sim-basis">
         <h3>{t('sim.basisTitle')}</h3>
         <ul class="notes">
-          {#each notes as n (n.k)}<li class:warn={n.warn}>{n.warn ? '⚠ ' : ''}{t(n.k, n.a)}</li>{/each}
+          {#each notes as n (n.k)}<li class={{ warn: n.warn }}>{n.warn ? '⚠ ' : ''}{t(n.k, n.a)}</li>{/each}
         </ul>
       </section>
       {#if !isOne}
-      <section class="card c-table" class:sel={card === 'table'} data-card="table" role="group" aria-label={t('sim.table')} aria-current={card === 'table'}>
+      <section class={['card c-table', { sel: card === 'table' }]} data-card="table" role="group" aria-label={t('sim.table')} aria-current={card === 'table'}>
         <h3>{t('sim.table')} <span class="dim">{t('sim.tableSub')}</span>
           <span class="dim" data-testid="sim-sort">{t('sim.sortBy', { k: cols.find((c) => c.id === (tab === 'past' ? psort : fsort))?.label() ?? '' })}</span>
           {#if tab === 'past' && past?.rows.some((r) => r.rank?.s17)}<span class="right dim">{t('sim.rank17')}</span>{/if}
@@ -1173,14 +1173,14 @@ onMount(() =>
         <div class="tbl" bind:clientWidth={tableW}>
           <table class="grid-t">
             <thead>
-              <tr>{#each shownCols as c (c.id)}<th class:l={c.l} style:width={c.w ? `${c.w}px` : undefined} title={c.id === 'cuts' ? t('sim.cutsHint') : undefined}>{c.label()}{(tab === 'past' ? psort : fsort) === c.id ? ' ▼' : ''}</th>{/each}</tr>
+              <tr>{#each shownCols as c (c.id)}<th class={{ l: c.l }} style:width={c.w ? `${c.w}px` : undefined} title={c.id === 'cuts' ? t('sim.cutsHint') : undefined}>{c.label()}{(tab === 'past' ? psort : fsort) === c.id ? ' ▼' : ''}</th>{/each}</tr>
             </thead>
             <tbody>
               {#each rows as id, i (id)}
-                <tr class:sel={i === row && card === 'table'} class:stale={staleOf.has(id)} aria-selected={i === row} data-id={id} title={staleOf.has(id) ? t('sim.stale', { d: staleOf.get(id)! }) : undefined} onclick={() => { card = 'table'; row = i; send() }}>
+                <tr class={{ sel: i === row && card === 'table', stale: staleOf.has(id) }} aria-selected={i === row} data-id={id} title={staleOf.has(id) ? t('sim.stale', { d: staleOf.get(id)! }) : undefined} onclick={() => { card = 'table'; row = i; send() }}>
                   {#each shownCols as c (c.id)}
-                    {@const v = c.cell(id)}
-                    <td class:l={c.l} class={`c-${c.id} ${v.c ?? ''}`}>{v.t}{#if c.id === 'code' && staleOf.has(id)}<span class="warnmark">!</span>{/if}</td>
+                    {const v = $derived(c.cell(id))}
+                    <td class={[`c-${c.id} ${v.c ?? ''}`, { l: c.l }]}>{v.t}{#if c.id === 'code' && staleOf.has(id)}<span class="warnmark">!</span>{/if}</td>
                   {/each}
                 </tr>
               {/each}

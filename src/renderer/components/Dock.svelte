@@ -1,5 +1,6 @@
 <script lang="ts">
 import { untrack } from 'svelte'
+import { fromAction } from 'svelte/attachments'
 // ドロワー（§6.12）: 閉じているときは細い帯だけ。ポインタを 200ms 載せるか Ctrl+B で本体の上にスライドインし、
 // フォーカスとポインタが外れたら閉じる。ピン留めすると本体の幅を詰めて並ぶ。帯にフォーカスがあれば ↑↓ が中の一覧に届く（FR-DR4）。
 import { keyOf, openDock, setFocus, togglePin } from '../lib/commands'
@@ -125,11 +126,11 @@ function resize(e: MouseEvent) {
 }
 </script>
 
-<div class="dock" class:open class:pinned={dock.pinned} class:right={side === 'right'} bind:this={wrap}>
+<div class={['dock', { open, pinned: dock.pinned, right: side === 'right' }]} bind:this={wrap}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="rail" data-dock-rail={side} tabindex="0" title={t('drawer.hint')} onmouseenter={enterRail} onmouseleave={leaveRail} onkeydown={railKey} ondragover={dragOver} ondrop={dropIn} role="toolbar" aria-label={t(side === 'left' ? 'a11y.drawerLeft' : 'a11y.drawerRight')}>
     {#each dock.panes as p, i (p.id)}
-      <button type="button" class:on={i === dock.active} onclick={() => choose(i)}><span>{t(`widget.${p.widget}` as Key)}</span></button>
+      <button type="button" class={{ on: i === dock.active }} onclick={() => choose(i)}><span>{t(`widget.${p.widget}` as Key)}</span></button>
     {/each}
     <span class="key">{keyOf(side === 'left' ? 'drawer' : 'drawerRight')}</span>
   </div>
@@ -141,8 +142,8 @@ function resize(e: MouseEvent) {
         <button type="button" role="tab" aria-selected={i === dock.active} onclick={() => choose(i)}>{t(`widget.${p.widget}` as Key)}</button>
       {/each}
       <span class="spacer"></span>
-      <button type="button" class="pin" class:on={dock.pinned} title={keyOf('drawerPin')} onclick={pin}>⊿ {t('drawer.pin')}</button>
-      <span class="ink" aria-hidden="true" use:ink={{ key: activeId ?? '', group: String(dockId), slide: shown, pick: inkPick }}></span>
+      <button type="button" class={['pin', { on: dock.pinned }]} title={keyOf('drawerPin')} onclick={pin}>⊿ {t('drawer.pin')}</button>
+      <span class="ink" aria-hidden="true" {@attach fromAction(ink, () => ({ key: activeId ?? '', group: String(dockId), slide: shown, pick: inkPick }))}></span>
     </div>
     <div class="body" bind:this={bodyEl}>
       {#each dock.panes as p, i (p.id)}

@@ -34,17 +34,17 @@ let widths = $state<number[]>([])
   <div class="hr-t">
     <span class="th l">{t('si.hr.col.period')}</span><span class="th">{t('si.hr.col.win')}</span><span class="th">{t('si.hr.col.mid')}</span><span class="th l">{t('si.hr.col.range')}</span>
     {#each data.rows as r, i (r.months)}
-      {@const ref = isRef(r)}
+      {const ref = $derived(isRef(r))}
       <div class="c per" data-months={r.months}>
         <div>{t('si.hr.years', { n: r.months / 12 })}{#if ref}<span class="hr-ref" title={t('si.hr.refNote', { n: r.spans })}>{t('si.hr.ref')}</span>{/if}</div>
         <small class="num">{t('si.hr.until', { m: r.last })}</small>
       </div>
-      <div class="c r num" class:dim={ref}>{r.win}/{r.n}</div>
+      <div class={['c r num', { dim: ref }]}>{r.win}/{r.n}</div>
       <div class="c r num {tone(r.p50)}">{pct(r.p50)}<small>{t('si.hr.perYear')}</small></div>
       <div class="c">
         <div class="hr-bar" bind:clientWidth={widths[i]}>
           {#if widths[i]}
-            {@const b = hrBar(r, axis, widths[i], pad)}
+            {const b = $derived(hrBar(r, axis, widths[i], pad))}
             <svg viewBox={`0 0 ${widths[i]} 22`} aria-hidden="true" data-pad={pad}>
               <line class="zero" x1={b.zero} x2={b.zero} y1="1" y2="21" />
               <rect class="rng" x={b.lo} y="6" width={Math.max(2, b.hi - b.lo)} height="10" rx="1" />
@@ -67,7 +67,7 @@ let widths = $state<number[]>([])
     <!-- 3 行を 1 つの grid に置き、列（同じ月の TOPIX など）の位置を行どうしでそろえる -->
     <div class="hr-wg">
     {#each data.rows as r (r.months)}
-      {@const w = worstLine(r)}
+      {const w = $derived(worstLine(r))}
       <div class="hr-wr">
         <span>{t('si.hr.years', { n: w.years })}</span>
         <span>{t('si.hr.worstAt', { m: w.start })} <b class="num {tone(w.main)}">{pct(w.main)}{#if w.perYear}<small>{t('si.hr.perYear')}</small>{/if}</b>{#if w.total != null}<span class="muted">{t('si.hr.worstTotal', { n: w.years, p: pct(w.total) })}</span>{/if}</span>

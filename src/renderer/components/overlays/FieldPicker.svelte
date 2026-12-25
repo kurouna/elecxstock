@@ -184,7 +184,7 @@ onMount(() => input?.focus())
     <div class="recent">
       <span>{t('fp.recent')}</span>
       {#each recent as f (f.id)}
-        <button type="button" class="lx-chip" class:sel={f.id === sel} onclick={(e) => pick(f.id, e.shiftKey)} onmouseenter={() => (hover = f.id)} onmouseleave={() => (hover = null)}>
+        <button type="button" class={['lx-chip', { sel: f.id === sel }]} onclick={(e) => pick(f.id, e.shiftKey)} onmouseenter={() => (hover = f.id)} onmouseleave={() => (hover = null)}>
           {#if usedSet.has(f.id)}<span class="ck">✓</span>{/if}{f.label[lang]}
         </button>
       {/each}
@@ -200,9 +200,7 @@ onMount(() => input?.focus())
               {#each g.items as f (f.id)}
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
                 <div
-                  class="it"
-                  class:sel={f.id === sel}
-                  class:weak={match(f) === 1}
+                  class={['it', { sel: f.id === sel, weak: match(f) === 1 }]}
                   role="option"
                   id={`fp-${f.id}`}
                   aria-selected={f.id === sel}
@@ -245,7 +243,7 @@ onMount(() => input?.focus())
     <span class="r"><span class="legend"><span class="okc">✓</span> {t('fp.used')} · <Icon name="info" size={13} /> {t('common.about')}</span></span>
   </div>
   {#if tip}
-    {@const f = FIELD_BY_ID.get(tip.id)}
+    {const f = $derived(FIELD_BY_ID.get(tip.id))}
     {#if f}<div class="tip" bind:this={tipEl} style:left={`${tip.x}px`} style:top={`${tip.y}px`}><b>{f.label[lang]}</b>{f.description?.[lang] ?? ''}</div>{/if}
   {/if}
 </div>

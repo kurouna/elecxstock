@@ -343,9 +343,9 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
 
 <!-- 新しい版を確かめた結果（NFR-Q9）。トーストは暗転の向こうで見えにくいので画面の中に出す。まだ何も無いときは場所を取らない -->
 {#snippet updStatus()}
-  {@const line = updateLine(app.updateCheck)}
-  {@const link = updateLink(app.updateCheck, app.update)}
-  <span class="upd" class:warn={app.updateCheck?.state === 'failed'} role="status" data-update={app.updateCheck?.state ?? ''} hidden={!line && !link}>
+  {const line = $derived(updateLine(app.updateCheck))}
+  {const link = $derived(updateLink(app.updateCheck, app.update))}
+  <span class={['upd', { warn: app.updateCheck?.state === 'failed' }]} role="status" data-update={app.updateCheck?.state ?? ''} hidden={!line && !link}>
     {#if line}{t(line.key, line.args)}{/if}
     {#if link && app.update}<button type="button" class="link-btn" onclick={() => window.elecxstock.openExternal(app.update!.url)}>{t(link.key, link.args)}</button>{/if}
   </span>
@@ -361,11 +361,11 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
 {/snippet}
 
 {#snippet control(row: SettingRow)}
-  {@const off = depOff(row)}
+  {const off = $derived(depOff(row))}
   {#if row.kind === 'seg'}
     <Seg options={[{ v: 'ja', label: '日本語' }, { v: 'en', label: 'English' }]} value={s.lang} label={t('set.lang')} onchange={(v) => saveSettings({ lang: v })} />
   {:else if row.kind === 'switch' && row.setting}
-    {@const k = row.setting as 'autoUpdate'}
+    {const k = $derived(row.setting as 'autoUpdate')}
     {@render switchRow(row, !!s[k], () => saveSettings({ [k]: !s[k] } as Partial<S>), (row.id === 'closeToTray' && bgView.closeToTray.disabled) || off)}
     {#if row.id === 'checkUpdates'}
       {@render updControl(false)}
@@ -377,7 +377,7 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
   {:else if row.kind === 'theme'}
     <Seg options={[{ v: 'dark', label: t('set.dark') }, { v: 'light', label: t('set.light') }]} value={s.theme} label={t('set.theme')} variant="stack" item={themeItem} onchange={(v) => saveSettings({ theme: v })} />
   {:else if row.kind === 'scale'}
-    {@const p = pend.uiScale ?? s.uiScale}
+    {const p = $derived(pend.uiScale ?? s.uiScale)}
     <Stepper
       text="{Math.round(p * 100)}%"
       label={t('set.scale')}
@@ -427,7 +427,7 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
       <span class="u">%</span>
     </span>
   {:else if row.kind === 'retention'}
-    {@const p = pend.retentionYears ?? s.retentionYears}
+    {const p = $derived(pend.retentionYears ?? s.retentionYears)}
     <Stepper
       text={t('set.years', { n: p })}
       label={t('set.retention')}
@@ -441,7 +441,7 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
       onstep={(d) => step('retentionYears', d)}
       oncommit={() => commit('retentionYears')}
     />
-    <span class="stp-note" class:pend={pend.retentionYears != null}>
+    <span class={['stp-note', { pend: pend.retentionYears != null }]}>
       {pend.retentionYears != null ? t('set.estimateDelta', { mb: est.mb.toLocaleString(), d: signedMb(est.deltaMb) }) : t('set.estimate', { mb: est.mb.toLocaleString() })}
     </span>
   {:else if row.kind === 'chips'}
@@ -460,7 +460,7 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
       <button type="button" class="btn" data-primary onclick={() => rpc('jobs.start', { kind: 'universe' })}>{t('act.universe')}</button>
       <button type="button" class="btn" onclick={importJpx}>{t('set.importJpx')}</button>
     {:else if row.id === 'monthlyRefetch'}
-      {@const n = app.status?.monthlyStale ?? 0}
+      {const n = $derived(app.status?.monthlyStale ?? 0)}
       <span class="note" data-testid="set-monthly">{n ? t('set.monthlyStale', { n: n.toLocaleString(), m: fetchMinutes(n) }) : t('set.monthlyFresh')}</span>
       <button type="button" class="btn" data-primary aria-disabled={!n || undefined} onclick={() => void refetchMonthly(n)}>{t('set.monthlyRefetchBtn')}</button>
     {:else if row.id === 'userData'}
@@ -487,14 +487,14 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
 {/snippet}
 
 {#snippet settingRow(row: SettingRow, ranges: [number, number][])}
-  {@const mod = isModified(row, s)}
-  {@const off = depOff(row)}
+  {const mod = $derived(isModified(row, s))}
+  {const off = $derived(depOff(row))}
   {#if row.kind === 'stats'}
-    {@const st = app.status}
+    {const st = $derived(app.status)}
     <div class="stats">
       <div><span class="k">{t('set.statDb')}</span><b class="num">{fmtMb(st?.dbBytes)} MB</b></div>
       <div><span class="k">{t('set.symbols')}</span><b class="num">{(st?.withBars ?? 0).toLocaleString()} / {(st?.instruments ?? 0).toLocaleString()}</b></div>
-      <div><span class="k">{t('set.statFailures')}</span><b class="num" class:bad={(st?.failures ?? 0) > 0}>{(st?.failures ?? 0).toLocaleString()}</b></div>
+      <div><span class="k">{t('set.statFailures')}</span><b class={['num', { bad: (st?.failures ?? 0) > 0 }]}>{(st?.failures ?? 0).toLocaleString()}</b></div>
       <div>
         <span class="k">{t('set.statRangeLabel')}</span><b class="num">{st?.oldestBar ?? '—'} – {st?.newestBar ?? '—'}</b>
         <span class="note">{t('set.statRangeNote', { at: dateTime(st?.lastUpdate) })} · {t('set.monthlyNote')}</span>
@@ -511,7 +511,7 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
     </div>
   {:else}
     <!-- 行そのものもフォーカスを受ける（操作の無い行・使えない行にも ↑ ↓ で止まり、理由を読める） -->
-    <div class="srow" class:wide={KIND[row.kind].wide} class:dep={off} data-row={row.id} tabindex="-1" aria-label={t(row.label as Key)} aria-disabled={off || undefined} aria-describedby={off ? `dep-${row.id}` : undefined}>
+    <div class={['srow', { wide: KIND[row.kind].wide, dep: off }]} data-row={row.id} tabindex="-1" aria-label={t(row.label as Key)} aria-disabled={off || undefined} aria-describedby={off ? `dep-${row.id}` : undefined}>
       <div class="lab">
         <b>
           {#if mod}<span class="mod" aria-hidden="true"></span>{/if}
@@ -521,10 +521,10 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
         </b>
         {#if row.desc}<span class="d">{t(row.desc as Key)}</span>{/if}
         {#if row.id === 'loginStart' && bgView.login.note}<span class="d warn">{t(bgView.login.note === 'dev' ? 'set.loginStartDev' : 'set.loginStartDisabled')}</span>{/if}
-        {#if row.dependsOn}<span class="d warn" class:hid={!off} id="dep-{row.id}">{t('set.depWarn', { name: t(rowById(row.dependsOn)!.label as Key) })}</span>{/if}
+        {#if row.dependsOn}<span class={['d warn', { hid: !off }]} id="dep-{row.id}">{t('set.depWarn', { name: t(rowById(row.dependsOn)!.label as Key) })}</span>{/if}
       </div>
       <div class="ctl">{@render control(row)}</div>
-      <button type="button" class="rst" class:on={mod} tabindex="-1" aria-hidden={!mod || undefined} title={t('set.resetRow', { v: defText(row) })} aria-label={t('set.resetRow', { v: defText(row) })} onclick={() => resetRow(row)}>↺</button>
+      <button type="button" class={['rst', { on: mod }]} tabindex="-1" aria-hidden={!mod || undefined} title={t('set.resetRow', { v: defText(row) })} aria-label={t('set.resetRow', { v: defText(row) })} onclick={() => resetRow(row)}>↺</button>
     </div>
   {/if}
 {/snippet}
@@ -541,7 +541,7 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div class="tabs" role="tablist" aria-orientation="vertical" aria-label={t('a11y.settingsTabs')} bind:this={tabsEl} onkeydown={navKey} onfocusin={() => (onTabs = true)} onfocusout={() => (onTabs = false)}>
       {#each SETTING_TABS as x (x)}
-        {@const n = modifiedCount(x, s, actionIds)}
+        {const n = $derived(modifiedCount(x, s, actionIds))}
         <button type="button" role="tab" aria-selected={!searching && cur === x} aria-controls="set-body" tabindex={cur === x ? 0 : -1} title={t(`set.${x}` as Key)} onclick={() => selectTab(x)}>
           <svg class="lx-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={TAB_ICON[x]} /></svg>
           <span class="t">{t(`set.${x}` as Key)}</span>
@@ -563,8 +563,8 @@ const runAction = (id: string) => ACTIONS.find((a) => a.id === id)?.run()
         <NewsSettings />
       {:else}
         {#each sections as sec (sec.key)}
-          {@const danger = !searching && sec.items[0]!.row.danger}
-          <section class="card2" class:danger>
+          {const danger = $derived(!searching && sec.items[0]!.row.danger)}
+          <section class={['card2', { danger }]}>
             <h4>{searching ? t(`set.${sec.key}` as Key) : t(`setsec.${sec.key}` as Key)}{#if danger}<span class="s">{t('set.dangerNote')}</span>{/if}</h4>
             {#each sec.items as x (x.row.id)}{@render settingRow(x.row, x.ranges)}{/each}
           </section>

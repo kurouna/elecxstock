@@ -99,16 +99,10 @@ onMount(() => {
   <div class="pf-calg">
     {#each [0, 1, 2, 3, 4, 5, 6] as w (w)}<div class="pf-wh">{weekday(`2024-09-0${w + 1}`, lang)}</div>{/each}
     {#each cells as d (d)}
-      {@const off = !isTradingDay(d)}
+      {const off = $derived(!isTradingDay(d))}
       <button
         type="button"
-        class="pf-dd num"
-        class:oth={d.slice(0, 7) !== ym}
-        class:off
-        class:dis={dis(d)}
-        class:on={d === chosen}
-        class:cur={d === cur}
-        class:rng={d > lo && d < hi && d.slice(0, 7) === ym}
+        class={['pf-dd num', { oth: d.slice(0, 7) !== ym, off, dis: dis(d), on: d === chosen, cur: d === cur, rng: d > lo && d < hi && d.slice(0, 7) === ym }]}
         data-day={d}
         disabled={dis(d)}
         title={off ? t('pf.calOff') : ''}

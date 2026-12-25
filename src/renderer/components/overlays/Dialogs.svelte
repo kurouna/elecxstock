@@ -119,8 +119,8 @@ function checkKey(e: KeyboardEvent) {
     {#if overlay.items}<ul>{#each overlay.items as x (x)}<li>{x}</li>{/each}</ul>{/if}
     {#if overlay.check}<label class="chk"><input type="checkbox" bind:checked /> {overlay.check}</label>{/if}
     <div class="actions">
-      <button type="button" class="btn" class:sel={csel === 0} bind:this={first} onfocus={() => (csel = 0)} onclick={() => done(overlay.resolve, { ok: false, checked })}>{t('common.cancel')}</button>
-      <button type="button" class="btn" class:sel={csel === 1} class:danger={overlay.danger} class:primary={!overlay.danger} bind:this={okBtn} onfocus={() => (csel = 1)} onclick={() => done(overlay.resolve, { ok: true, checked })}>{overlay.ok}</button>
+      <button type="button" class={['btn', { sel: csel === 0 }]} bind:this={first} onfocus={() => (csel = 0)} onclick={() => done(overlay.resolve, { ok: false, checked })}>{t('common.cancel')}</button>
+      <button type="button" class={['btn', { sel: csel === 1, danger: overlay.danger, primary: !overlay.danger }]} bind:this={okBtn} onfocus={() => (csel = 1)} onclick={() => done(overlay.resolve, { ok: true, checked })}>{overlay.ok}</button>
     </div>
     <KeyHints items={[['← →', t('dlg.select')], ['Enter', t('dlg.decide')], ['Esc', t('common.cancel')]]} />
   </div>
@@ -148,11 +148,11 @@ function checkKey(e: KeyboardEvent) {
 {:else if overlay.kind === 'choice'}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <!-- 探して選ぶダイアログと同じ骨格（lx。docs/design-dialogs.md §2）: 見出し・一覧・下の段のキー。形の図があれば、説明を名前の下に -->
-  <div class="dialog lx pick" class:figs={overlay.choices.some((c) => c.fig)} role="dialog" aria-label={overlay.title} tabindex="-1" onkeydown={choiceKey} bind:this={box}>
+  <div class={['dialog lx pick', { figs: overlay.choices.some((c) => c.fig) }]} role="dialog" aria-label={overlay.title} tabindex="-1" onkeydown={choiceKey} bind:this={box}>
     <div class="lx-head"><h3>{overlay.title}</h3></div>
     <div class="lx-res list" role="listbox" aria-label={overlay.title} tabindex="-1" aria-activedescendant="dlg-opt-{sel}" bind:this={lst}>
       {#each overlay.choices as c, i (c.id)}
-        <button type="button" class="it" class:sel={i === sel} id="dlg-opt-{i}" role="option" aria-selected={i === sel} tabindex="-1" onclick={() => done(overlay.resolve, c.id)} onmousemove={() => (sel = i)}>
+        <button type="button" class={['it', { sel: i === sel }]} id="dlg-opt-{i}" role="option" aria-selected={i === sel} tabindex="-1" onclick={() => done(overlay.resolve, c.id)} onmousemove={() => (sel = i)}>
           {#if c.fig}<svg class="lx-fig" viewBox="0 0 56 36" aria-hidden="true">{#each SHAPE_FIG[c.fig] as [d, cls], j (j)}<path {d} class={cls ?? ''} />{/each}</svg>{/if}
           <span class="n">{c.label}</span>{#if c.hint}<span class="s">{c.hint}</span>{/if}
         </button>
@@ -172,8 +172,7 @@ function checkKey(e: KeyboardEvent) {
       {#each overlay.items as c, i (c.id)}
         <button
           type="button"
-          class="it"
-          class:sel={i === sel}
+          class={['it', { sel: i === sel }]}
           role="option"
           id="dlg-opt-{i}"
           aria-selected={i === sel}
@@ -182,7 +181,7 @@ function checkKey(e: KeyboardEvent) {
           onclick={() => { sel = i; c.on = !c.on }}
           onmousemove={() => (sel = i)}
         >
-          <span class="box2" class:on={c.on}>{c.on ? '✓' : ''}</span>
+          <span class={['box2', { on: c.on }]}>{c.on ? '✓' : ''}</span>
           <span class="n">{c.label}</span>{#if c.hint}<span class="s">{c.hint}</span>{/if}
         </button>
       {/each}
