@@ -1,8 +1,8 @@
 // 同梱する OSS のライセンス一覧（THIRD_PARTY_NOTICES.txt）を out/ に書く（§10）。
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { licenseFile, licenseName, noticeFile } from './notices.mjs'
+import { fileNames, licenseFile, licenseName, noticeFile } from './notices.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // 製品版に入るもの: 実行時の依存と、renderer に入るライブラリ・フォント
@@ -42,7 +42,7 @@ function add(name) {
   if (!existsSync(join(dir, 'package.json'))) throw new Error(`notices: ${name} が node_modules に無い（bundled を直す）`)
   const p = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   // 本文がパッケージに入っていないものは、上流のリポジトリの LICENSE を scripts/notices/<名前>.LICENSE にそのまま置く
-  const files = readdirSync(dir)
+  const files = fileNames(dir)
   const find = (inPackage, ext) =>
     [inPackage && join(dir, inPackage), join(root, 'scripts', 'notices', `${name.replace('/', '__')}.${ext}`)].find(
       (f) => f && existsSync(f),
