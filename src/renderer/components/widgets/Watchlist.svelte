@@ -5,7 +5,16 @@
 import type { InstrumentId, Watchlist } from '@shared/types'
 import { onMount, untrack } from 'svelte'
 import { prefetch } from '../../lib/barsCache'
-import { COLUMN_BY_ID, chooseColumns, DEFAULT_COLUMNS, fitColumns, resolveColumns, sortIds } from '../../lib/columns'
+import {
+  COLUMN_BY_ID,
+  type ColumnSort,
+  chooseColumns,
+  DEFAULT_COLUMNS,
+  fitColumns,
+  nextColumnSort,
+  resolveColumns,
+  sortIds,
+} from '../../lib/columns'
 import { watchlistTarget } from '../../lib/commands'
 import { hscroll } from '../../lib/hscroll'
 import { registerPane } from '../../lib/panes'
@@ -58,7 +67,7 @@ function holdingsLocked(): boolean {
   return true
 }
 const starOnly = $derived(!!pane.state.starOnly)
-const sort = $derived(pane.state.sort as { k: string; dir: 1 | -1 } | undefined)
+const sort = $derived(pane.state.sort as ColumnSort | undefined)
 let sel = $state(0)
 /** 複数選択の起点（-1 は 1 行だけ）。Shift+↑↓ で広げ、Ctrl+A で全部（§6.5） */
 let anchor = $state(-1)
@@ -203,9 +212,8 @@ function moveRow(d: number) {
   scrollSel()
 }
 function sortBy(k: string) {
-  const c = COLUMN_BY_ID.get(k)
-  // コードの列（と並べ替えられない列）は並べ替えの解除（一覧の並びに戻す）。解除も先頭から
-  patchState(pane, { sort: !c?.sort || k === 'code' ? undefined : { k, dir: sort?.k === k ? -sort.dir : -1 } })
+  // 解除（一覧の並びに戻す）も先頭から
+  patchState(pane, { sort: nextColumnSort(sort, k) })
   restart()
 }
 async function pickColumns() {

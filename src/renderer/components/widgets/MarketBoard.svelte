@@ -86,7 +86,7 @@ function stepGroup(d: number) {
 }
 function sortBy(k: string) {
   const c = COLUMN_BY_ID.get(k)
-  patchState(pane, { sort: !c?.sort || k === 'code' ? undefined : { k, dir: sort?.k === k ? -sort.dir : -1 } })
+  patchState(pane, { sort: !c?.sort || k === 'code' || k === 'name' ? undefined : { k, dir: sort?.k === k ? -sort.dir : -1 } })
   sel = 0
   follow.reset()
   linkFollow.hold()

@@ -1,6 +1,6 @@
 // ウォッチリスト・お気に入り（FR-W1〜W10, FR-FV1〜FV5）: 銘柄ジャンプからの★と追加・保有のタブ・ツールバー・★の色
 import type { Locator } from '@playwright/test'
-import { expect, holdings, jump, keys, tab, test, typeJump } from './support'
+import { expect, focusPane, holdings, jump, keys, tab, test, typeJump, watchlists } from './support'
 
 async function iconButton(scope: Locator, name: string, tipText: RegExp) {
   const b = scope.getByRole('button', { name, exact: true })
@@ -116,5 +116,38 @@ test.describe('ツールバーと★の色（FR-V13, FR-V8, FR-FV1）', () => {
       return [s.getPropertyValue('--star-off').trim(), s.getPropertyValue('--star-on').trim()]
     })
     expect(colors[0]).not.toBe(colors[1])
+  })
+})
+
+test.describe('見出しの並べ替え（FR-W11）', () => {
+  test('コードと銘柄名は、S でも見出しのクリックでも、昇順 → 降順 → 解除（登録した順）', async ({ start }) => {
+    const { page } = await start({ user: { watchlists: watchlists({ favorites: ['8058', '7203', '8306'] }) } })
+    await tab(page, 'triple')
+    const wl = page.locator('[data-widget="watchlist"]').first()
+    await focusPane(page, wl)
+    const codes = wl.locator('tbody tr td:nth-child(2)')
+    const names = wl.locator('tbody tr td:nth-child(3)')
+    const own = ['8058', '7203', '8306']
+    await expect(codes).toHaveText(own)
+    const head = (name: string) => wl.locator('thead th').filter({ hasText: name })
+
+    await keys(page, 'ArrowLeft', 'ArrowLeft', 's') // 最初に選んでいるのは終値の列
+    await expect(head('コード')).toContainText('▲')
+    await expect(codes).toHaveText(['7203', '8058', '8306'])
+    await keys(page, 's')
+    await expect(head('コード')).toContainText('▼')
+    await expect(codes).toHaveText(['8306', '8058', '7203'])
+    await keys(page, 's')
+    await expect(codes).toHaveText(own)
+
+    await head('銘柄名').click()
+    await expect(head('銘柄名')).toContainText('▲')
+    const asc = await names.allTextContents()
+    expect(asc).toEqual([...asc].sort())
+    await head('銘柄名').click()
+    await expect(head('銘柄名')).toContainText('▼')
+    await expect(names).toHaveText([...asc].reverse())
+    await head('銘柄名').click()
+    await expect(codes).toHaveText(own)
   })
 })

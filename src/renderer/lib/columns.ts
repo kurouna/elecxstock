@@ -6,7 +6,7 @@ import { type ComputeContext, computeValue, heldStats } from '@shared/compute'
 import { FIELDS, type FieldDef, KIND_CHOICES, perShare, usable } from '@shared/fields'
 import { priceDigits } from '@shared/markets'
 import type { Instrument, InstrumentId, MetricsRow } from '@shared/types'
-import { app, checklistDialog, ensureMetrics, inst, metric, t } from '../stores/app.svelte'
+import { app, checklistDialog, ensureMetrics, inst, metric, nameOf, t } from '../stores/app.svelte'
 import { chgDigits, cls, date, fmt, money, px, sgn } from './format'
 import type { Key } from './i18n'
 
@@ -93,7 +93,7 @@ const SHORT: Record<string, Key> = {
 export const COLUMNS: ListCol[] = [
   { id: 'star', label: () => '', w: 24, l: true, fixed: true, cell: () => ({ t: '' }) },
   { id: 'code', label: () => t('col.code'), w: 52, l: true, fixed: true, sort: (id) => inst(id)?.code ?? id, cell: () => ({ t: '' }) },
-  { id: 'name', label: () => t('col.name'), l: true, fixed: true, cell: () => ({ t: '' }) },
+  { id: 'name', label: () => t('col.name'), l: true, fixed: true, sort: (id) => nameOf(id), cell: () => ({ t: '' }) },
   {
     id: 'mkt',
     label: () => t('col.mkt'),
@@ -222,6 +222,19 @@ export async function chooseColumns(current: ListCol[]): Promise<string[] | null
   )
   if (!r) return null
   return [...COLUMNS.filter((c) => c.fixed).map((c) => c.id), ...r.filter((x) => x.on).map((x) => x.id)]
+}
+
+export type ColumnSort = { k: string; dir: 1 | -1 }
+/**
+ * ウォッチリストの見出しのクリック・S の次の並べ替え（FR-W11）。コードと銘柄名は昇順 → 降順 → 解除（自分で決めた並び）、
+ * 数値などの列は降順 → 昇順をくり返す。並べ替えられない列（★）は解除
+ */
+export function nextColumnSort(cur: ColumnSort | undefined, k: string): ColumnSort | undefined {
+  if (!COLUMN_BY_ID.get(k)?.sort) return undefined
+  const same = cur?.k === k
+  if (k !== 'code' && k !== 'name') return { k, dir: same && cur.dir < 0 ? 1 : -1 }
+  if (!same) return { k, dir: 1 }
+  return cur.dir > 0 ? { k, dir: -1 } : undefined
 }
 
 /** 並べ替え（欠損は最後） */
