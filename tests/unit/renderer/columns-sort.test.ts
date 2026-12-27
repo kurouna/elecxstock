@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { stubWindow } from '../../support/window'
 
 stubWindow()
-const { COLUMN_BY_ID, nextColumnSort, sortIds } = await import('../../../src/renderer/lib/columns')
+const { COLUMN_BY_ID, listSortColumn, nextColumnSort, sortIds } = await import('../../../src/renderer/lib/columns')
 const { app } = await import('../../../src/renderer/stores/app.svelte')
 
 const add = (code: string, nameJa: string, nameEn: string) =>
@@ -45,12 +45,19 @@ describe('見出しの並べ替え（FR-W11）', () => {
     add('130A', 'ウエ', 'Alpha')
     add('1301', 'イロ', 'Bravo')
     const ids = ['JP:9001', 'JP:130A', 'JP:1301'] as InstrumentId[]
-    const by = (k: string, dir: 1 | -1) => sortIds(ids, COLUMN_BY_ID.get(k), dir).map((x) => x.slice(3))
+    const by = (k: string, dir: 1 | -1) => sortIds(ids, listSortColumn(k), dir).map((x) => x.slice(3))
     expect(by('code', 1)).toEqual(['1301', '130A', '9001'])
     expect(by('code', -1)).toEqual(['9001', '130A', '1301'])
     app.settings.lang = 'ja'
     expect(by('name', 1)).toEqual(['9001', '1301', '130A'])
     app.settings.lang = 'en'
     expect(by('name', 1)).toEqual(['130A', '1301', '9001'])
+  })
+  it('銘柄名の並べ替えはウォッチリストだけ（列の定義を共有するスクリーナーなどでは、結果の順のまま）', () => {
+    add('9001', 'アイ', 'Charlie')
+    add('130A', 'ウエ', 'Alpha')
+    const ids = ['JP:9001', 'JP:130A'] as InstrumentId[]
+    expect(sortIds(ids, COLUMN_BY_ID.get('name'), -1)).toEqual(ids)
+    expect(sortIds(ids, COLUMN_BY_ID.get('name'), 1)).toEqual(ids)
   })
 })

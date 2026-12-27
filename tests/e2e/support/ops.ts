@@ -133,3 +133,30 @@ export const toastsSeen = (page: Page) => page.evaluate(() => ((window as unknow
 export async function motionDone(page: Page): Promise<void> {
   await page.waitForFunction(() => !document.getAnimations().some((a) => ['pane-max', 'pane-max-lift', 'view-in'].includes(a.id)))
 }
+
+/** 一覧がスクロールする件数（スタブの銘柄） */
+export const SCROLL_CODES =
+  '7203 8058 8306 8316 8411 9432 9433 9434 2914 8001 8031 8053 8002 4502 8766 5401 1605 6501 6758 7974 4063 8591 5020 8035 6861 9983 6098 7267 6902 6367 6301 9020 9101 8801 4519 8951'.split(
+    ' ',
+  )
+
+/** SCROLL_CODES を並べた一覧で、並べ替えると先頭に戻り、Home で戻っても選んだ行が貼り付いた見出しに隠れない */
+export async function expectSortScrollsToTop(page: Page, pane: import('@playwright/test').Locator): Promise<void> {
+  await focusPane(page, pane)
+  await expect(pane.locator('tbody td.code')).toHaveCount(SCROLL_CODES.length)
+  /** 選んだ行の上端と見出しの下端の差（負なら隠れている） */
+  const gap = () =>
+    pane.evaluate(
+      (e) => e.querySelector('tr.sel')!.getBoundingClientRect().top - e.querySelector('thead th')!.getBoundingClientRect().bottom,
+    )
+  const top = () => pane.locator('table').evaluate((e) => e.parentElement!.scrollTop)
+  await keys(page, 'End')
+  await expect.poll(top).toBeGreaterThan(50)
+  await keys(page, 's')
+  await expect.poll(top).toBe(0)
+  expect(await gap()).toBeGreaterThanOrEqual(-1)
+  await keys(page, 'End')
+  await expect.poll(top).toBeGreaterThan(50)
+  await keys(page, 'Home')
+  await expect.poll(gap).toBeGreaterThanOrEqual(-1)
+}

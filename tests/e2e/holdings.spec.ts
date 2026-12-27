@@ -1,6 +1,6 @@
 // 保有（FR-H7〜H11）: Insert で足す・E で直す・Delete で外す。銘柄の候補・グロースの銘柄・ツールバー。値はスタブ（架空）
 import type { Page } from '@playwright/test'
-import { expect, holdings, keys, rpc, tab, test, type } from './support'
+import { expect, expectSortScrollsToTop, holdings, keys, rpc, SCROLL_CODES, tab, test, type } from './support'
 
 const portfolio = (page: Page) => page.locator('[data-widget="portfolio"]')
 
@@ -145,5 +145,105 @@ test.describe('取り込み・書き出し（FR-H8, FR-H9, FR-H11, FR-V13）', (
     await expect(dlg).toContainText('保有の JSON')
     await keys(page, 'Escape')
     await expect(dlg).toHaveCount(0)
+  })
+})
+
+test.describe('保有の並べ替え（FR-H13）', () => {
+  test('口座区分ごとに、S でも見出しのクリックでも並べ替わり、解除で評価額の順に戻る', async ({ start }) => {
+    const { page } = await start({
+      user: {
+        holdings: holdings([
+          { code: '7203', quantity: 100, avgCost: 1 },
+          { code: '9433', quantity: 100000, avgCost: 3 },
+          { code: '2914', quantity: 10000, avgCost: 2 },
+          { code: '8058', account: 'nisa_growth', quantity: 100, avgCost: 5 },
+          { code: '1605', account: 'nisa_growth', quantity: 10000, avgCost: 4 },
+        ]),
+      },
+    })
+    await tab(page, 'holdings')
+    const pf = portfolio(page)
+    await expect(pf).toHaveClass(/focused/)
+    const codes = pf.locator('tbody td.code')
+    const head = (name: string) => pf.locator('thead th').filter({ hasText: name })
+    const byValue = ['1605', '8058', '9433', '2914', '7203'] // NISA・特定の順に、評価額の大きい順
+    await expect(codes).toHaveText(byValue)
+
+    await keys(page, ...Array<string>(7).fill('ArrowLeft'), 's') // 最初に選んでいるのは評価額の列
+    await expect(head('コード')).toContainText('▲')
+    await expect(codes).toHaveText(['1605', '8058', '2914', '7203', '9433'])
+    await keys(page, 's')
+    await expect(codes).toHaveText(['8058', '1605', '9433', '7203', '2914'])
+    await expect(pf.locator('tbody tr.sub')).toHaveCount(2)
+    await keys(page, 's')
+    await expect(codes).toHaveText(byValue)
+
+    await head('取得単価').click()
+    await expect(head('取得単価')).toContainText('▼')
+    await expect(codes).toHaveText(['8058', '1605', '9433', '2914', '7203'])
+    await head('取得単価').click()
+    await expect(codes).toHaveText(['1605', '8058', '7203', '2914', '9433'])
+    await expect(pf.locator('tbody tr').nth(1)).toHaveClass(/sel/) // 先頭の保有から選び直す
+    // 矢印を足しても、どの見出しも切れない
+    for (const th of await pf.locator('thead th').all()) {
+      await th.click()
+      expect(await th.evaluate((e) => e.scrollWidth - e.clientWidth), (await th.textContent()) ?? '').toBeLessThanOrEqual(0)
+    }
+  })
+
+  test('どの列で並べ替えても、5 つの口座区分の順と小計は変わらず、保有は自分の口座区分から出ない', async ({ start }) => {
+    const ACCTS = [
+      { account: 'nisa_growth', name: 'NISA 成長投資枠', codes: ['6501', '9434'] },
+      { account: 'nisa_tsumitate', name: 'NISA つみたて投資枠', codes: ['5401', '8306'] },
+      { account: 'nisa_legacy', name: '旧 NISA', codes: ['4502', '8058'] },
+      { account: 'tokutei', name: '特定口座', codes: ['2914', '7203'] },
+      { account: 'ippan', name: '一般口座', codes: ['1605', '9433'] },
+    ]
+    const { page } = await start({
+      user: {
+        // 画面の順とは逆に記録しておく
+        holdings: holdings(
+          [...ACCTS]
+            .reverse()
+            .flatMap(({ account, codes }) => codes.map((code, i) => ({ code, account, quantity: 100 * (i + 1), avgCost: 100 }))),
+        ),
+      },
+    })
+    await tab(page, 'holdings')
+    const pf = portfolio(page)
+    const subs = pf.locator('tbody tr.sub')
+    await expect(subs).toHaveCount(ACCTS.length)
+    await expect(subs.locator('td:first-child')).toHaveText(ACCTS.map((a) => new RegExp(`^${a.name}`)))
+    // 指標が遅れて届くと小計が変わるので、すべての保有の終値が出るのを待ってから控える
+    await expect(pf.locator('tbody tr:not(.sub) td:nth-child(5)')).toHaveText(Array<RegExp>(10).fill(/\d/))
+    const subtotals = await subs.allTextContents()
+    /** 小計の行で区切った、口座区分ごとの銘柄コード */
+    const groups = () =>
+      pf.locator('tbody tr').evaluateAll((trs) => {
+        const out: string[][] = []
+        for (const tr of trs)
+          if (tr.classList.contains('sub')) out.push([])
+          else out.at(-1)!.push(tr.querySelector('td.code')!.textContent!)
+        return out
+      })
+    const heads = pf.locator('thead th')
+    const n = await heads.count()
+    expect(n).toBe(12)
+    for (let i = 0; i < n; i++)
+      for (const mark of i < 2 ? ['▲', '▼'] : ['▼', '▲']) {
+        await heads.nth(i).click()
+        await expect(heads.nth(i)).toContainText(mark)
+        expect(await subs.allTextContents()).toEqual(subtotals)
+        const g = await groups()
+        expect(g.map((x) => [...x].sort())).toEqual(ACCTS.map((a) => a.codes))
+        if (i === 0) expect(g).toEqual(ACCTS.map((a) => (mark === '▲' ? a.codes : [...a.codes].reverse())))
+      }
+  })
+
+  test('下へスクロールしてから並べ替えると先頭に戻り、Home で戻っても選んだ行が見出しに隠れない', async ({ start }) => {
+    const { page } = await start({ user: { holdings: holdings(SCROLL_CODES.map((code) => ({ code, quantity: 100, avgCost: 100 }))) } })
+    await page.setViewportSize({ width: 1200, height: 560 })
+    await tab(page, 'holdings')
+    await expectSortScrollsToTop(page, portfolio(page))
   })
 })

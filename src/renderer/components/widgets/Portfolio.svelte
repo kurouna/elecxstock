@@ -5,8 +5,10 @@
 import { ACCOUNT_TYPES } from '@shared/api'
 import type { AccountType, Holding } from '@shared/types'
 import { onMount } from 'svelte'
+import type { ColumnSort } from '../../lib/columns'
 import { importedAtText } from '../../lib/folio'
 import { cls, fmt, moneyCls, ownMoney, ownSignedMoney, px, sgn } from '../../lib/format'
+import { HOLDING_COLS, nextHoldingSort, sortHoldings } from '../../lib/holdingSort'
 import { registerPane } from '../../lib/panes'
 import {
   accountName,
@@ -23,12 +25,15 @@ import { secret } from '../../lib/privacy.svelte'
 import { moveSel, SelectionFollow } from '../../lib/selection'
 import { endSymbolDrag, startSymbolDrag } from '../../lib/symbolDrag'
 import { app, choiceDialog, codeOf, ensureMetrics, nameOf, t, toast } from '../../stores/app.svelte'
-import { type PaneNode, setLinkSymbol } from '../../stores/layout.svelte'
+import { type PaneNode, patchState, setLinkSymbol } from '../../stores/layout.svelte'
 import Icon from '../Icon.svelte'
 import PaneHeader from '../PaneHeader.svelte'
 
 let { pane }: { pane: PaneNode } = $props()
 let sel = $state(0)
+/** 選んでいる列（← →）。S で並べ替える。最初は並べ替えていないときの並びの評価額 */
+let col = $state(HOLDING_COLS.findIndex((c) => c.id === 'value'))
+const sort = $derived(pane.state.sort as ColumnSort | undefined)
 let scroller = $state<HTMLDivElement>()
 
 type Sum = { value: number; cost: number; pnl: number; dayPnl: number; div: number; divNet: number; n: number }
@@ -58,7 +63,8 @@ const all = $derived.by((): HRow[] => {
 const rows = $derived.by((): Row[] => {
   const out: Row[] = []
   for (const a of ACCOUNT_TYPES) {
-    const hs = all.filter((r) => r.h.account === a).sort((x, y) => (y.v.value ?? 0) - (x.v.value ?? 0))
+    const inAcct = all.filter((r) => r.h.account === a)
+    const hs = sortHoldings(inAcct, sort, nm)
     if (!hs.length) continue
     out.push({ kind: 'sub', account: a, ...sum(hs) })
     out.push(...hs)
@@ -97,6 +103,14 @@ function scrollSel() {
   queueMicrotask(() => scroller?.querySelector('tr.sel')?.scrollIntoView({ block: 'nearest' }))
 }
 
+/** 見出しのクリック・S の並べ替え（FR-H13）。先頭の行から選び直す */
+function sortBy(k: string) {
+  patchState(pane, { sort: nextHoldingSort(sort, k) })
+  sel = 0
+  follow.reset()
+  if (scroller) scroller.scrollTop = 0 // 先頭の口座区分の小計から見せる
+}
+
 onMount(() =>
   registerPane(pane.id, {
     current: () => (cur ? idOf(cur) : null),
@@ -109,6 +123,16 @@ onMount(() =>
         sel = to
         send()
         scrollSel()
+        return true
+      }
+      if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        col = Math.max(0, Math.min(HOLDING_COLS.length - 1, col + (k === 'ArrowLeft' ? -1 : 1)))
+        // 狭いペインでは横にスクロールして見えていないことがある
+        queueMicrotask(() => scroller?.querySelector('th.cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+        return true
+      }
+      if (e.code === 'KeyS' && !e.shiftKey) {
+        sortBy(HOLDING_COLS[col]!.id)
         return true
       }
       if (k === 'Enter') {
@@ -183,14 +207,18 @@ onMount(() =>
     <div class="state">{t('hold.empty')}</div>
   {:else}
     <table class="grid">
+      <!-- 並べ替えの矢印を足しても見出しが切れない幅（日英とも） -->
       <colgroup>
-        <col style:width="56px" /><col style:min-width="120px" /><col style:width="68px" /><col style:width="76px" /><col style:width="72px" />
-        <col style:width="84px" /><col style:width="66px" /><col style:width="96px" /><col style:width="92px" /><col style:width="70px" /><col style:width="62px" /><col style:width="72px" />
+        <col style:width="64px" /><col style:min-width="120px" /><col style:width="78px" /><col style:width="76px" /><col style:width="72px" />
+        <col style:width="84px" /><col style:width="76px" /><col style:width="96px" /><col style:width="92px" /><col style:width="70px" /><col style:width="68px" /><col style:width="96px" />
       </colgroup>
       <thead>
         <tr>
-          <th class="l">{t('col.code')}</th><th class="l">{t('col.name')}</th><th>{t('hold.qty')}</th><th>{t('hold.avgShort')}</th><th>{t('col.close')}</th>
-          <th title={t('hold.chgAmtTip')}>{t('hold.chgAmt')}</th><th>{t('hold.chg')}</th><th>{t('hold.value')}</th><th>{t('hold.pnl')}</th><th>{t('hold.pnlPct')}</th><th>{t('hold.weight')}</th><th>{t('hold.yoc')}</th>
+          {#each HOLDING_COLS as c, i (c.id)}
+            <th class={{ l: c.l, cur: i === col && app.focus === pane.id }} title={c.tip && t(c.tip)} onclick={() => sortBy(c.id)}>
+              {t(c.label)}{sort?.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
+            </th>
+          {/each}
         </tr>
       </thead>
       <tbody>
@@ -288,6 +316,13 @@ onMount(() =>
     flex: 1;
     min-height: 0;
     position: relative;
+  }
+  th {
+    cursor: pointer;
+  }
+  /* 上へ戻って選んだ行が、貼り付いた見出し（22px）の下に隠れないように */
+  tbody tr {
+    scroll-margin-top: 22px;
   }
   tr.sub td {
     color: var(--text-2);

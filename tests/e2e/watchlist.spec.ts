@@ -1,6 +1,6 @@
 // ウォッチリスト・お気に入り（FR-W1〜W10, FR-FV1〜FV5）: 銘柄ジャンプからの★と追加・保有のタブ・ツールバー・★の色
 import type { Locator } from '@playwright/test'
-import { expect, focusPane, holdings, jump, keys, tab, test, typeJump, watchlists } from './support'
+import { expect, expectSortScrollsToTop, focusPane, holdings, jump, keys, SCROLL_CODES, tab, test, typeJump, watchlists } from './support'
 
 async function iconButton(scope: Locator, name: string, tipText: RegExp) {
   const b = scope.getByRole('button', { name, exact: true })
@@ -149,5 +149,12 @@ test.describe('見出しの並べ替え（FR-W11）', () => {
     await expect(names).toHaveText([...asc].reverse())
     await head('銘柄名').click()
     await expect(codes).toHaveText(own)
+  })
+
+  test('下へスクロールしてから並べ替えると先頭に戻り、Home で戻っても選んだ行が見出しに隠れない', async ({ start }) => {
+    const { page } = await start({ user: { watchlists: watchlists({ favorites: SCROLL_CODES }) } })
+    await page.setViewportSize({ width: 1200, height: 560 })
+    await tab(page, 'triple')
+    await expectSortScrollsToTop(page, page.locator('[data-widget="watchlist"]').first())
   })
 })

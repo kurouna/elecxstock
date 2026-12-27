@@ -6,11 +6,11 @@ import type { InstrumentId, Watchlist } from '@shared/types'
 import { onMount, untrack } from 'svelte'
 import { prefetch } from '../../lib/barsCache'
 import {
-  COLUMN_BY_ID,
   type ColumnSort,
   chooseColumns,
   DEFAULT_COLUMNS,
   fitColumns,
+  listSortColumn,
   nextColumnSort,
   resolveColumns,
   sortIds,
@@ -89,7 +89,7 @@ const rows = $derived.by(() => {
   void screenInputs() // 指標・保有の列で並べ替えているとき
   let items = list?.items ?? []
   if (starOnly) items = items.filter((id) => isFav(id))
-  if (sort) items = sortIds(items, COLUMN_BY_ID.get(sort.k), sort.dir)
+  if (sort) items = sortIds(items, listSortColumn(sort.k), sort.dir)
   return items
 })
 $effect(() => {
@@ -112,6 +112,7 @@ function restart() {
   anchor = -1
   follow.reset()
   linkFollow.hold()
+  if (scroller) scroller.scrollTop = 0
 }
 function toggleStarOnly() {
   patchState(pane, { starOnly: !starOnly })
@@ -436,5 +437,9 @@ $effect(() => {
   }
   th {
     cursor: pointer;
+  }
+  /* 上へ戻って選んだ行が、貼り付いた見出し（22px）の下に隠れないように */
+  tbody tr {
+    scroll-margin-top: 22px;
   }
 </style>

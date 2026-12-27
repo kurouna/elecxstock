@@ -176,7 +176,7 @@ function back(): boolean {
   return true
 }
 function sortBy(k: string) {
-  const ok = drill ? !!COLUMN_BY_ID.get(k)?.sort && k !== 'code' && k !== 'name' : k !== 'name'
+  const ok = drill ? !!COLUMN_BY_ID.get(k)?.sort && k !== 'code' : k !== 'name'
   patchState(pane, { [sortKey]: ok ? { k, dir: sort?.k === k ? -sort.dir : -1 } : undefined })
   sel = 0
   follow.reset()

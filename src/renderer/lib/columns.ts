@@ -93,7 +93,7 @@ const SHORT: Record<string, Key> = {
 export const COLUMNS: ListCol[] = [
   { id: 'star', label: () => '', w: 24, l: true, fixed: true, cell: () => ({ t: '' }) },
   { id: 'code', label: () => t('col.code'), w: 52, l: true, fixed: true, sort: (id) => inst(id)?.code ?? id, cell: () => ({ t: '' }) },
-  { id: 'name', label: () => t('col.name'), l: true, fixed: true, sort: (id) => nameOf(id), cell: () => ({ t: '' }) },
+  { id: 'name', label: () => t('col.name'), l: true, fixed: true, cell: () => ({ t: '' }) },
   {
     id: 'mkt',
     label: () => t('col.mkt'),
@@ -225,24 +225,30 @@ export async function chooseColumns(current: ListCol[]): Promise<string[] | null
 }
 
 export type ColumnSort = { k: string; dir: 1 | -1 }
-/**
- * ウォッチリストの見出しのクリック・S の次の並べ替え（FR-W11）。コードと銘柄名は昇順 → 降順 → 解除（自分で決めた並び）、
- * 数値などの列は降順 → 昇順をくり返す。並べ替えられない列（★）は解除
- */
-export function nextColumnSort(cur: ColumnSort | undefined, k: string): ColumnSort | undefined {
-  if (!COLUMN_BY_ID.get(k)?.sort) return undefined
+/** 見出しを押したときの次の並べ替え（FR-W11, FR-H13）。コードと銘柄名は昇順 → 降順 → 解除、ほかの列は降順 → 昇順をくり返す */
+export function cycleSort(cur: ColumnSort | undefined, k: string): ColumnSort | undefined {
   const same = cur?.k === k
   if (k !== 'code' && k !== 'name') return { k, dir: same && cur.dir < 0 ? 1 : -1 }
   if (!same) return { k, dir: 1 }
   return cur.dir > 0 ? { k, dir: -1 } : undefined
 }
+/**
+ * ウォッチリストの並べ替えの列（FR-W11）。銘柄名でも並べ替えられる。COLUMNS の銘柄名には sort を足さない
+ * （同じ列を使うスクリーナー・マーケット一覧・騰落の並びが変わり、上位 N 件の中身まで変わるため）
+ */
+const LIST_NAME: ListCol = { ...COLUMN_BY_ID.get('name')!, sort: (id) => nameOf(id) }
+export const listSortColumn = (k: string) => (k === 'name' ? LIST_NAME : COLUMN_BY_ID.get(k))
+/** ウォッチリストの見出しのクリック・S の次の並べ替え（FR-W11）。解除は自分で決めた並び。並べ替えられない列（★）は解除 */
+export const nextColumnSort = (cur: ColumnSort | undefined, k: string) => (listSortColumn(k)?.sort ? cycleSort(cur, k) : undefined)
 
 /** 並べ替え（欠損は最後） */
 export function sortIds(ids: InstrumentId[], col: ListCol | undefined, dir: 1 | -1): InstrumentId[] {
-  if (!col?.sort) return ids
-  const f = col.sort
-  const key = new Map(ids.map((id) => [id, f(id)]))
-  return [...ids].sort((a, b) => {
+  return col?.sort ? sortByKey(ids, col.sort, dir) : ids
+}
+/** f の値で並べ替えた写し（欠損は向きによらず最後、同じ値は元の順） */
+export function sortByKey<T>(items: readonly T[], f: (x: T) => number | string | null, dir: 1 | -1): T[] {
+  const key = new Map(items.map((x) => [x, f(x)]))
+  return [...items].sort((a, b) => {
     const x = key.get(a)
     const y = key.get(b)
     if (x == null && y == null) return 0

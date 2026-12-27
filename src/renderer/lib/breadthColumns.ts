@@ -2,7 +2,7 @@
 // 銘柄の一覧の列（lib/columns.ts）と同じ形（見出し・幅・並べ替えの値・セル）で持ち、ペインは同じ表（table.grid）に描く
 import type { BreadthRow } from '@shared/breadth'
 import { checklistDialog, t } from '../stores/app.svelte'
-import type { Cell } from './columns'
+import { type Cell, sortByKey } from './columns'
 import { cls, fmt, money, sgn } from './format'
 import type { Key } from './i18n'
 
@@ -101,18 +101,9 @@ export function resolveBreadthColumns(tab: BreadthTab, ids: string[] | undefined
   return [...all.filter((c) => c.fixed), ...want.map((id) => by.get(id)).filter((c): c is BreadthCol => !!c && !c.fixed)]
 }
 
-/** 並べ替え（欠損は最後。lib/columns.ts の sortIds と同じ決まり） */
+/** 並べ替え（欠損は最後） */
 export function sortBreadth(rows: BreadthRow[], col: BreadthCol | undefined, dir: 1 | -1): BreadthRow[] {
-  if (!col) return rows
-  const key = new Map(rows.map((r) => [r, col.sort(r)]))
-  return [...rows].sort((a, b) => {
-    const x = key.get(a)
-    const y = key.get(b)
-    if (x == null && y == null) return 0
-    if (x == null) return 1
-    if (y == null) return -1
-    return (x < y ? -1 : x > y ? 1 : 0) * dir
-  })
+  return col ? sortByKey(rows, col.sort, dir) : rows
 }
 
 /** 列の選択（Ctrl+Shift+C）。ウォッチリストと同じダイアログで、この表の列から選ぶ */
