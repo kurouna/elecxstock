@@ -73,6 +73,7 @@ async function markRead(ids?: string[]) {
 function switchTab(to: 'alerts' | 'history') {
   tab = to
   sel = 0
+  if (body) body.scrollTop = 0
 }
 async function scrollSel() {
   await tick()
@@ -292,6 +293,10 @@ onMount(() => root?.focus())
     width: 100%;
     border-collapse: collapse;
     font-size: var(--fs-2);
+  }
+  /* 上へ戻って選んだ行が、貼り付いた見出しの下に隠れないように */
+  tbody tr {
+    scroll-margin-top: 26px;
   }
   th {
     position: sticky;

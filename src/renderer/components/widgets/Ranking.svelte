@@ -73,6 +73,7 @@ function change(p: Record<string, unknown>) {
   patchState(pane, p)
   sel = 0
   follow.reset()
+  if (scroller) scroller.scrollTop = 0
 }
 
 onMount(() =>

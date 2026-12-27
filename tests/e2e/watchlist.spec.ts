@@ -1,6 +1,20 @@
 // ウォッチリスト・お気に入り（FR-W1〜W10, FR-FV1〜FV5）: 銘柄ジャンプからの★と追加・保有のタブ・ツールバー・★の色
-import type { Locator } from '@playwright/test'
-import { expect, expectSortScrollsToTop, focusPane, holdings, jump, keys, SCROLL_CODES, tab, test, typeJump, watchlists } from './support'
+import type { Locator, Page } from '@playwright/test'
+import {
+  expect,
+  expectHeadsFit,
+  expectSortScrollsToTop,
+  focusPane,
+  holdings,
+  jump,
+  keys,
+  SCROLL_CODES,
+  savedSort,
+  tab,
+  test,
+  typeJump,
+  watchlists,
+} from './support'
 
 async function iconButton(scope: Locator, name: string, tipText: RegExp) {
   const b = scope.getByRole('button', { name, exact: true })
@@ -149,6 +163,60 @@ test.describe('見出しの並べ替え（FR-W11）', () => {
     await expect(names).toHaveText([...asc].reverse())
     await head('銘柄名').click()
     await expect(codes).toHaveText(own)
+  })
+
+  for (const lang of ['ja', 'en'] as const)
+    test(`並べ替えの矢印は、狭い列でも必ず見える（${lang}）。並べ替えは再起動しても残る`, async ({ start }) => {
+      const { app, page, userData } = await start({ lang, user: { watchlists: watchlists({ favorites: ['8058', '7203', '8306'] }) } })
+      await tab(page, 'triple', lang)
+      const wl = (p: Page) => p.locator('[data-widget="watchlist"]').first()
+      await expect(wl(page).locator('tbody tr')).toHaveCount(3)
+      await expectHeadsFit(wl(page), ['コード', '銘柄名', 'Code', 'Name'])
+      const head = (p: Page) => wl(p).locator('thead th').nth(1)
+      await head(page).click()
+      await expect(head(page)).toContainText('▲')
+      await savedSort(userData, 'watchlist', { k: 'code', dir: 1 })
+      await app.close()
+      const again = await start({ lang, userData })
+      await tab(again.page, 'triple', lang)
+      await expect(head(again.page)).toContainText('▲')
+      await expect(wl(again.page).locator('tbody td.code')).toHaveText(['7203', '8058', '8306'])
+    })
+
+  test('並べ替えている間は Alt+↑↓ で動かず、解除すると動く。★のみ表示・保有のタブでも並べ替わる', async ({ start }) => {
+    const { page } = await start({
+      user: {
+        watchlists: watchlists({ favorites: ['8306', '7203'], income: ['8306', '8058', '7203'] }),
+        holdings: holdings([
+          { code: '8058', quantity: 1, avgCost: 1 },
+          { code: '2914', quantity: 1, avgCost: 1 },
+        ]),
+      },
+    })
+    await tab(page, 'triple')
+    const wl = page.locator('[data-widget="watchlist"]').first()
+    await focusPane(page, wl)
+    const codes = wl.locator('tbody td.code')
+    await wl.getByRole('tab', { name: /高配当/ }).click()
+    await expect(codes).toHaveText(['8306', '8058', '7203'])
+    await keys(page, 'ArrowLeft', 'ArrowLeft', 's')
+    await expect(codes).toHaveText(['7203', '8058', '8306'])
+    await keys(page, 'Alt+ArrowDown')
+    await keys(page, 'Control+Shift+F') // ★のみ表示
+    await expect(codes).toHaveText(['7203', '8306'])
+    await keys(page, 's')
+    await expect(codes).toHaveText(['8306', '7203'])
+    await keys(page, 'Control+Shift+F', 's') // 解除。並べ替えている間の Alt+↓ は効いていない
+    await expect(codes).toHaveText(['8306', '8058', '7203'])
+    await keys(page, 'Alt+ArrowDown')
+    await expect(codes).toHaveText(['8058', '8306', '7203'])
+    // 保有のタブ（FR-W10）: 解除した並びはコードの順
+    await wl.getByRole('tab', { name: /保有/ }).click()
+    await expect(codes).toHaveText(['2914', '8058'])
+    await keys(page, 's', 's')
+    await expect(codes).toHaveText(['8058', '2914'])
+    await keys(page, 's')
+    await expect(codes).toHaveText(['2914', '8058'])
   })
 
   test('下へスクロールしてから並べ替えると先頭に戻り、Home で戻っても選んだ行が見出しに隠れない', async ({ start }) => {

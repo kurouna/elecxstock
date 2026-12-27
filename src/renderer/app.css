@@ -633,6 +633,10 @@ table.grid th {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 上へ戻って選んだ行が、貼り付いた見出し（22px）の下に隠れないように */
+table.grid tbody tr {
+  scroll-margin-top: 22px;
+}
 table.grid th.cur {
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--focus);

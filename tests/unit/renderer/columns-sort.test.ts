@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { stubWindow } from '../../support/window'
 
 stubWindow()
-const { COLUMN_BY_ID, listSortColumn, nextColumnSort, sortIds } = await import('../../../src/renderer/lib/columns')
+const { COLUMN_BY_ID, listSortColumn, nextColumnSort, sortByKey, sortIds } = await import('../../../src/renderer/lib/columns')
 const { app } = await import('../../../src/renderer/stores/app.svelte')
 
 const add = (code: string, nameJa: string, nameEn: string) =>
@@ -52,6 +52,21 @@ describe('見出しの並べ替え（FR-W11）', () => {
     expect(by('name', 1)).toEqual(['9001', '1301', '130A'])
     app.settings.lang = 'en'
     expect(by('name', 1)).toEqual(['130A', '1301', '9001'])
+  })
+  it('銘柄の一覧に無い銘柄が混ざっても、画面に出しているコード・名前の順に並ぶ', () => {
+    add('7203', '7203 の名前', 'N7203')
+    add('130A', '130A の名前', 'N130A')
+    const ids = ['JP:9001', 'JP:7203', 'JP:1301', 'JP:130A'] as InstrumentId[]
+    const by = (k: string) => sortIds(ids, listSortColumn(k), 1).map((x) => x.slice(3))
+    expect(by('code')).toEqual(['1301', '130A', '7203', '9001'])
+    app.settings.lang = 'ja'
+    expect(by('name')).toEqual(['1301', '130A', '7203', '9001'])
+  })
+  it('値の無い銘柄は、どちらの向きでも最後。同じ値は元の順', () => {
+    const v: Record<string, number | null> = { a: null, b: 2, c: -1, d: 2, e: null, f: 0 }
+    const by = (dir: 1 | -1) => sortByKey(Object.keys(v), (k) => v[k]!, dir).join('')
+    expect(by(1)).toBe('cfbdae')
+    expect(by(-1)).toBe('bdfcae')
   })
   it('銘柄名の並べ替えはウォッチリストだけ（列の定義を共有するスクリーナーなどでは、結果の順のまま）', () => {
     add('9001', 'アイ', 'Charlie')

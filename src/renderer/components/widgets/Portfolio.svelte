@@ -28,6 +28,7 @@ import { app, choiceDialog, codeOf, ensureMetrics, nameOf, t, toast } from '../.
 import { type PaneNode, patchState, setLinkSymbol } from '../../stores/layout.svelte'
 import Icon from '../Icon.svelte'
 import PaneHeader from '../PaneHeader.svelte'
+import SortHead from '../SortHead.svelte'
 
 let { pane }: { pane: PaneNode } = $props()
 let sel = $state(0)
@@ -216,7 +217,7 @@ onMount(() =>
         <tr>
           {#each HOLDING_COLS as c, i (c.id)}
             <th class={{ l: c.l, cur: i === col && app.focus === pane.id }} title={c.tip && t(c.tip)} onclick={() => sortBy(c.id)}>
-              {t(c.label)}{sort?.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
+              <SortHead label={t(c.label)} l={c.l} dir={sort?.k === c.id && sort.dir} />
             </th>
           {/each}
         </tr>
@@ -319,10 +320,6 @@ onMount(() =>
   }
   th {
     cursor: pointer;
-  }
-  /* 上へ戻って選んだ行が、貼り付いた見出し（22px）の下に隠れないように */
-  tbody tr {
-    scroll-margin-top: 22px;
   }
   tr.sub td {
     color: var(--text-2);

@@ -1,6 +1,7 @@
 // よく使う操作（キーボードだけ）
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { codeKeys, keys, type } from './keys'
+import { readUserIf } from './launch'
 
 /** タブ（プリセット）を Ctrl+Shift+数字で開く。開いたタブの名前を確かめる */
 export const TABS = {
@@ -103,7 +104,7 @@ export function watchlists(items: Partial<Record<'favorites' | 'candidates' | 'i
 }
 
 /** F6 でペインを順に巡り、target にフォーカスを置く（マウスを使わない） */
-export async function focusPane(page: Page, target: import('@playwright/test').Locator): Promise<void> {
+export async function focusPane(page: Page, target: Locator): Promise<void> {
   for (let i = 0; i < 16; i++) {
     if (await target.evaluate((e) => e.classList.contains('focused'))) return
     await keys(page, 'F6')
@@ -140,23 +141,66 @@ export const SCROLL_CODES =
     ' ',
   )
 
-/** SCROLL_CODES を並べた一覧で、並べ替えると先頭に戻り、Home で戻っても選んだ行が貼り付いた見出しに隠れない */
-export async function expectSortScrollsToTop(page: Page, pane: import('@playwright/test').Locator): Promise<void> {
+/**
+ * 選んだ行が、貼り付いた見出し（head）・合計（foot）の下に隠れている高さ（隠れていなければ 0）。
+ * 見出しが複数ある一覧（ニュースの日付）では、いちばん下に貼り付いているもの
+ */
+export const covered = (box: Locator, head = 'thead th', foot = 'tfoot td', sel = 'tr.sel') =>
+  box.evaluate(
+    (e, [head, foot, sel]) => {
+      const r = e.querySelector(sel!)!.getBoundingClientRect()
+      const over = (q: string) =>
+        [...e.querySelectorAll(q)].map((x) => x.getBoundingClientRect()).filter((x) => x.top < r.bottom && x.bottom > r.top)
+      const up = over(head!).map((x) => x.bottom - r.top)
+      const down = over(foot!).map((x) => r.bottom - x.top)
+      return Math.max(0, ...up, ...down)
+    },
+    [head, foot, sel],
+  )
+
+/** 下へスクロールした一覧で、並べ替える（S）と先頭に戻り、Home で戻っても選んだ行が貼り付いた見出しに隠れない */
+export async function expectSortScrollsToTop(page: Page, pane: Locator): Promise<void> {
   await focusPane(page, pane)
-  await expect(pane.locator('tbody td.code')).toHaveCount(SCROLL_CODES.length)
-  /** 選んだ行の上端と見出しの下端の差（負なら隠れている） */
-  const gap = () =>
-    pane.evaluate(
-      (e) => e.querySelector('tr.sel')!.getBoundingClientRect().top - e.querySelector('thead th')!.getBoundingClientRect().bottom,
-    )
   const top = () => pane.locator('table').evaluate((e) => e.parentElement!.scrollTop)
-  await keys(page, 'End')
-  await expect.poll(top).toBeGreaterThan(50)
+  const toEnd = () =>
+    expect(async () => {
+      await keys(page, 'End') // 一覧の中身が届く前に押すと動かないので、届くまで押し直す
+      expect(await top()).toBeGreaterThan(50)
+    }).toPass()
+  await toEnd()
   await keys(page, 's')
   await expect.poll(top).toBe(0)
-  expect(await gap()).toBeGreaterThanOrEqual(-1)
-  await keys(page, 'End')
-  await expect.poll(top).toBeGreaterThan(50)
+  expect(await covered(pane)).toBeLessThanOrEqual(1)
+  await toEnd()
   await keys(page, 'Home')
-  await expect.poll(gap).toBeGreaterThanOrEqual(-1)
+  await expect.poll(() => covered(pane)).toBeLessThanOrEqual(1)
 }
+
+/** 並べ替えた列の ▲▼ は、列が狭くても必ず見える（見出しを順に押して確かめる）。full の列は名前も省略しない */
+export async function expectHeadsFit(pane: Locator, full?: string[]): Promise<void> {
+  const heads = pane.locator('thead th').filter({ has: pane.page().locator('.nm', { hasText: /\S/ }) })
+  for (const th of await heads.all()) {
+    await th.click()
+    await expect(th).toContainText(/[▲▼]/)
+    const m = await th.evaluate((e) => {
+      const nm = e.querySelector<HTMLElement>('.nm')!
+      const over = e.querySelector('.dir')!.getBoundingClientRect().right - e.getBoundingClientRect().right
+      return { name: nm.textContent!, cut: nm.scrollWidth - nm.clientWidth, over }
+    })
+    expect(m.over, m.name).toBeLessThanOrEqual(0)
+    if (!full || full.includes(m.name)) expect(m.cut, m.name).toBeLessThanOrEqual(0)
+  }
+}
+
+/** ペインの並べ替えがレイアウトのファイルに保存されるまで待つ（再起動の前に） */
+export const savedSort = (userData: string, widget: string, sort: { k: string; dir: 1 | -1 }) =>
+  expect
+    .poll(() => {
+      const found: unknown[] = []
+      JSON.stringify(readUserIf(userData, 'layout') ?? null, (_, v) => {
+        if (v?.kind === 'pane' && v.widget === widget && v.state?.sort) found.push(v.state.sort)
+        return v
+      })
+      return found
+    })
+    .toContainEqual(sort)

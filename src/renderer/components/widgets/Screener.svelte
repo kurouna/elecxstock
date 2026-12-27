@@ -29,6 +29,7 @@ import {
 import { linkSeq, linkSymbol, type PaneNode, patchState, setLinkSymbol } from '../../stores/layout.svelte'
 import Icon from '../Icon.svelte'
 import PaneHeader from '../PaneHeader.svelte'
+import SortHead from '../SortHead.svelte'
 import RowCells from './RowCells.svelte'
 
 let { pane }: { pane: PaneNode } = $props()
@@ -113,6 +114,8 @@ function restart() {
   anchor = -1
   follow.reset()
   linkFollow.hold()
+  if (scroller) scroller.scrollTop = 0
+  scrollTop = 0
 }
 // 別のスクリーンを開いたら先頭の行から。スクリーンの ID だけを見る（patchState は pane.state を丸ごと置き換えるので、
 // pane.state.screenId を直に読むと、条件・列・上位 N 件を変えただけでも走って先頭に戻ってしまう）
@@ -479,7 +482,7 @@ $effect(() => {
     <thead>
       <tr>
         {#each cols as c, i (c.id)}
-          <th class={{ l: c.l, cur: i === col && ci < 0 && app.focus === pane.id }} onclick={() => sortBy(c.id)}>{c.label()}{sort.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+          <th class={{ l: c.l, cur: i === col && ci < 0 && app.focus === pane.id }} onclick={() => sortBy(c.id)}><SortHead label={c.label()} l={c.l} dir={sort.k === c.id && sort.dir} /></th>
         {/each}
       </tr>
     </thead>

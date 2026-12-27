@@ -27,6 +27,24 @@ describe('保有の並べ替え（FR-H13）', () => {
     expect(by('yoc', 1)).toEqual(['7203', '1301', '130A'])
     expect(by('yoc', -1)).toEqual(['1301', '7203', '130A'])
   })
+  it('評価額が 0 の行は、評価額の無い行より前（並べ替えていないときも、評価額・構成比の列でも同じ）', () => {
+    const xs = [item('1', 1, null), item('2', 1, 0), item('3', 1, 5)]
+    const order = (k?: string) => sortHoldings(xs, k ? { k, dir: -1 } : undefined, (h) => h.code).map((r) => r.h.code)
+    for (const k of [undefined, 'value', 'weight']) expect(order(k), k).toEqual(['3', '2', '1'])
+  })
+  it.each(['close', 'dayPnl', 'chgPct', 'pnl', 'pnlPct'] as const)(
+    '%s は負の値も大きさの順に並び、同じ値は元の順、値の無い行は最後',
+    (k) => {
+      const vals = [null, -5, 3, -20, 3]
+      const xs = vals.map((x, i) => {
+        const r = item(String(i), 1, 1)
+        return { ...r, v: { ...r.v, [k]: x } }
+      })
+      const order = (dir: 1 | -1) => sortHoldings(xs, { k, dir }, (h) => h.code).map((r) => r.h.code)
+      expect(order(-1)).toEqual(['2', '4', '1', '3', '0'])
+      expect(order(1)).toEqual(['3', '1', '2', '4', '0'])
+    },
+  )
   it('コードと銘柄名は昇順 → 降順 → 解除、ほかは降順 → 昇順をくり返す', () => {
     for (const { id: k } of HOLDING_COLS) {
       const a = nextHoldingSort(undefined, k)

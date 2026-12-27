@@ -33,6 +33,6 @@ export const nextHoldingSort = (cur: ColumnSort | undefined, k: string) => (BY_I
 /** 1 つの口座区分の保有を並べる。並べ替えていない（知らない列）ときは評価額の大きい順。値の無い行は最後 */
 export function sortHoldings<T extends HoldingItem>(rows: T[], sort: ColumnSort | undefined, nameOf: (h: Holding) => string): T[] {
   const c = sort && BY_ID.get(sort.k)
-  if (!c) return sortByKey(rows, (r) => r.v.value ?? 0, -1)
+  if (!c) return sortByKey(rows, (r) => r.v.value, -1)
   return sortByKey(rows, (r) => c.sort(r, nameOf), sort.dir)
 }

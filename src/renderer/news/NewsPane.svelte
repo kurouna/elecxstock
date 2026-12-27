@@ -113,6 +113,7 @@ function setTab(d: number) {
   patchState(pane, { tab: shown[(i + d + shown.length) % shown.length] })
   sel = 0
   follow.reset()
+  if (scroller) scroller.scrollTop = 0
 }
 function open(it: NewsItem | undefined) {
   if (!it) return
@@ -490,6 +491,8 @@ const status = $derived(statusText(list?.round, news.view?.settings.interval, t 
     height: var(--row);
     padding: 0 10px;
     cursor: default;
+    /* 上へ戻って選んだ行が、貼り付いた日付・新しい見出しの帯（22px）の下に隠れないように */
+    scroll-margin-top: 22px;
   }
   .row:hover {
     background: var(--hover);

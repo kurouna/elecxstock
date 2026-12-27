@@ -6,7 +6,7 @@ import { type ComputeContext, computeValue, heldStats } from '@shared/compute'
 import { FIELDS, type FieldDef, KIND_CHOICES, perShare, usable } from '@shared/fields'
 import { priceDigits } from '@shared/markets'
 import type { Instrument, InstrumentId, MetricsRow } from '@shared/types'
-import { app, checklistDialog, ensureMetrics, inst, metric, nameOf, t } from '../stores/app.svelte'
+import { app, checklistDialog, codeOf, ensureMetrics, inst, metric, nameOf, t } from '../stores/app.svelte'
 import { chgDigits, cls, date, fmt, money, px, sgn } from './format'
 import type { Key } from './i18n'
 
@@ -92,7 +92,7 @@ const SHORT: Record<string, Key> = {
 
 export const COLUMNS: ListCol[] = [
   { id: 'star', label: () => '', w: 24, l: true, fixed: true, cell: () => ({ t: '' }) },
-  { id: 'code', label: () => t('col.code'), w: 52, l: true, fixed: true, sort: (id) => inst(id)?.code ?? id, cell: () => ({ t: '' }) },
+  { id: 'code', label: () => t('col.code'), w: 64, l: true, fixed: true, sort: (id) => codeOf(id), cell: () => ({ t: '' }) },
   { id: 'name', label: () => t('col.name'), l: true, fixed: true, cell: () => ({ t: '' }) },
   {
     id: 'mkt',
@@ -264,7 +264,7 @@ export function toCsv(ids: InstrumentId[], cols: ListCol[], nameOf: (id: Instrum
   const esc = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s)
   const head = use.map((c) => esc(c.id === 'code' ? 'code' : c.id === 'name' ? 'name' : c.id))
   const raw = (id: InstrumentId, c: ListCol): string => {
-    if (c.id === 'code') return inst(id)?.code ?? id.replace(/^\w+:/, '')
+    if (c.id === 'code') return codeOf(id)
     if (c.id === 'name') return nameOf(id)
     if (c.csv) return c.csv(id)
     const v = c.sort?.(id)

@@ -78,7 +78,8 @@ npm run gen:icon       # build/icon.svg から PNG・ICO
 - **ペインのキー処理は `registerPane(id, { key, current, receive, selected, columns, run })`** で登録する（`lib/panes.ts`）。
   一覧のペインは `columns()` を返すと、CSV 書き出し・一覧の取り直しが使える。ペインを足したら `stores/layout.svelte.ts` の
   `WIDGETS`・`components/Pane.svelte`・i18n の `widget.*` に足す。
-- **一覧の列は `lib/columns.ts`**（登録表の指標から作る）。行のセルは `widgets/RowCells.svelte`。
+- **一覧の列は `lib/columns.ts`**（登録表の指標から作る）。行のセルは `widgets/RowCells.svelte`。並べ替えられる見出しの中身は `components/SortHead.svelte`（狭い列でも ▲▼ を省略しない）。
+  並べ替え・別の一覧への切り替えでは、選択と一緒にスクロールも先頭へ戻す。見出しが貼り付く一覧の行には `scroll-margin-top` を付ける（`table.grid` は app.css で付けてある）。
 - **アラート**（[docs/design-alerts.md](docs/design-alerts.md)）: 判定は Core（`src/core/alerts.ts` と `service.evaluateAlerts`。取得のジョブの終わりに 1 回）。
   条件・分割の換算・距離などの純粋な関数は `src/shared/alerts.ts`（Core とダイアログが共有）。条件はスクリーナーの `Condition` で、
   指標や比べ方を別に作らない。定義は利用者のデータ（`alerts.json`）、判定の状態と履歴は `AlertBook`（世代なし・書き出しの対象外）。

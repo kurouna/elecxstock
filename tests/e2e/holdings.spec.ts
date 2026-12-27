@@ -1,6 +1,6 @@
 // 保有（FR-H7〜H11）: Insert で足す・E で直す・Delete で外す。銘柄の候補・グロースの銘柄・ツールバー。値はスタブ（架空）
 import type { Page } from '@playwright/test'
-import { expect, expectSortScrollsToTop, holdings, keys, rpc, SCROLL_CODES, tab, test, type } from './support'
+import { expect, expectHeadsFit, expectSortScrollsToTop, holdings, keys, rpc, SCROLL_CODES, savedSort, tab, test, type } from './support'
 
 const portfolio = (page: Page) => page.locator('[data-widget="portfolio"]')
 
@@ -184,12 +184,32 @@ test.describe('保有の並べ替え（FR-H13）', () => {
     await head('取得単価').click()
     await expect(codes).toHaveText(['1605', '8058', '7203', '2914', '9433'])
     await expect(pf.locator('tbody tr').nth(1)).toHaveClass(/sel/) // 先頭の保有から選び直す
-    // 矢印を足しても、どの見出しも切れない
-    for (const th of await pf.locator('thead th').all()) {
-      await th.click()
-      expect(await th.evaluate((e) => e.scrollWidth - e.clientWidth), (await th.textContent()) ?? '').toBeLessThanOrEqual(0)
-    }
   })
+
+  for (const lang of ['ja', 'en'] as const)
+    test(`並べ替えの矢印を足しても、どの見出しも切れない（${lang}）。並べ替えは再起動しても残る`, async ({ start }) => {
+      const hs = [
+        { code: '7203', quantity: 1, avgCost: 1 },
+        { code: '2914', quantity: 1, avgCost: 2 },
+        { code: '8058', quantity: 1, avgCost: 3 },
+      ]
+      const { app, page, userData } = await start({ lang, user: { holdings: holdings(hs) } })
+      await tab(page, 'holdings', lang)
+      const pf = portfolio(page)
+      await expect(pf.locator('tbody td.code')).toHaveCount(3)
+      await expectHeadsFit(pf)
+      const head = (p: Page) => portfolio(p).locator('thead th').nth(3) // 取得単価
+      await head(page).click()
+      await expect(head(page)).toContainText('▼')
+      await head(page).click()
+      await expect(head(page)).toContainText('▲')
+      await savedSort(userData, 'portfolio', { k: 'avg', dir: 1 })
+      await app.close()
+      const again = await start({ lang, userData })
+      await tab(again.page, 'holdings', lang)
+      await expect(head(again.page)).toContainText('▲')
+      await expect(portfolio(again.page).locator('tbody td.code')).toHaveText(['7203', '2914', '8058'])
+    })
 
   test('どの列で並べ替えても、5 つの口座区分の順と小計は変わらず、保有は自分の口座区分から出ない', async ({ start }) => {
     const ACCTS = [

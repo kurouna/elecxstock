@@ -37,6 +37,11 @@ let {
   onsort: (i: number) => void
 } = $props()
 let box = $state<HTMLDivElement>()
+// 並べ替え・分類を変えたら先頭から（選んでいる行も先頭に戻る）
+$effect(() => {
+  void [sort, group]
+  if (box) box.scrollTop = 0
+})
 $effect(() => {
   void sel
   if (focused) queueMicrotask(() => box?.querySelector('tr.sel')?.scrollIntoView({ block: 'nearest' }))
@@ -139,6 +144,10 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-1);
+}
+/* 選んだ行が、貼り付いた見出しの下に隠れないように */
+tbody tr {
+  scroll-margin-top: 26px;
 }
 th {
   position: sticky;

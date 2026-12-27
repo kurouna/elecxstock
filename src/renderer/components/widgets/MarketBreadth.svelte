@@ -28,6 +28,7 @@ import { app, bridge, inst, t } from '../../stores/app.svelte'
 import { linkSeq, linkSymbol, type PaneNode, patchState, setLinkSymbol } from '../../stores/layout.svelte'
 import Icon from '../Icon.svelte'
 import PaneHeader from '../PaneHeader.svelte'
+import SortHead from '../SortHead.svelte'
 import RowCells from './RowCells.svelte'
 
 let { pane }: { pane: PaneNode } = $props()
@@ -145,10 +146,15 @@ function send(i = sel) {
   if (id) setLinkSymbol(pane.link, id)
   prefetch([listRows[i + 1], listRows[i - 1]])
 }
-function setTab(x: BreadthTab) {
-  patchState(pane, { tab: x, drill: null })
+/** 先頭の行から選び直す（並べ替え・別の表・中の一覧） */
+function restart() {
   sel = 0
   follow.reset()
+  if (scroller) scroller.scrollTop = 0
+}
+function setTab(x: BreadthTab) {
+  patchState(pane, { tab: x, drill: null })
+  restart()
 }
 function stepTab(d: number) {
   setTab(TABS[(TABS.indexOf(tab) + d + TABS.length) % TABS.length]!)
@@ -158,8 +164,7 @@ function enter(i = sel) {
   const r = tableRows[i]
   if (!r) return
   patchState(pane, { drill: r.key })
-  sel = 0
-  follow.reset()
+  restart()
   queueMicrotask(() => send(0))
 }
 function back(): boolean {
@@ -178,8 +183,7 @@ function back(): boolean {
 function sortBy(k: string) {
   const ok = drill ? !!COLUMN_BY_ID.get(k)?.sort && k !== 'code' : k !== 'name'
   patchState(pane, { [sortKey]: ok ? { k, dir: sort?.k === k ? -sort.dir : -1 } : undefined })
-  sel = 0
-  follow.reset()
+  restart()
   linkFollow.hold()
 }
 async function pickColumns() {
@@ -275,7 +279,6 @@ $effect(() => {
 })
 const asOf = $derived(drillRow?.asOf ?? baseRows.reduce<string | null>((a, r) => (r.asOf && (!a || r.asOf > a) ? r.asOf : a), null))
 const tabCount = (x: BreadthTab) => (x === 'market' ? marketRows.length : sectorRows.length)
-const sortMark = (id: string) => (sort?.k === id ? (sort.dir > 0 ? ' ▲' : ' ▼') : '')
 </script>
 
 <PaneHeader {pane}>
@@ -302,7 +305,7 @@ const sortMark = (id: string) => (sort?.k === id ? (sort.dir > 0 ? ' ▲' : ' �
     <table class="grid">
       <colgroup>{#each shownList as c (c.id)}<col style:width={c.w ? `${c.w}px` : undefined} />{/each}</colgroup>
       <thead>
-        <tr>{#each shownList as c, i (c.id)}<th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>{c.label()}{sortMark(c.id)}</th>{/each}</tr>
+        <tr>{#each shownList as c, i (c.id)}<th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}><SortHead label={c.label()} l={c.l} dir={sort?.k === c.id && sort.dir} /></th>{/each}</tr>
       </thead>
       <tbody>
         {#each listRows as id, i (id)}
@@ -316,7 +319,7 @@ const sortMark = (id: string) => (sort?.k === id ? (sort.dir > 0 ? ' ▲' : ' �
     <table class="grid">
       <colgroup>{#each shownTable as c (c.id)}<col style:width={c.w ? `${c.w}px` : undefined} />{/each}</colgroup>
       <thead>
-        <tr>{#each shownTable as c, i (c.id)}<th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>{c.label()}{sortMark(c.id)}</th>{/each}</tr>
+        <tr>{#each shownTable as c, i (c.id)}<th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}><SortHead label={c.label()} l={c.l} dir={sort?.k === c.id && sort.dir} /></th>{/each}</tr>
       </thead>
       <tbody>
         {#each tableRows as r, i (r.key)}

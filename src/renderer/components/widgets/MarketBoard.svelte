@@ -18,6 +18,7 @@ import { app, bridge, ensureMetrics, t } from '../../stores/app.svelte'
 import { linkSeq, linkSymbol, type PaneNode, patchState, setLinkSymbol } from '../../stores/layout.svelte'
 import Icon from '../Icon.svelte'
 import PaneHeader from '../PaneHeader.svelte'
+import SortHead from '../SortHead.svelte'
 import RowCells from './RowCells.svelte'
 
 let { pane }: { pane: PaneNode } = $props()
@@ -72,12 +73,16 @@ function send(i = sel) {
 function scrollSel() {
   queueMicrotask(() => scroller?.querySelector('tr.sel')?.scrollIntoView({ block: 'nearest' }))
 }
-function setGroup(g: BoardGroup | null) {
-  patchState(pane, { group: g ?? undefined })
+/** 先頭の行から選び直す（並べ替え・別の区分）。Screener・Watchlist と同じく、リンク先が変わるまでリンク先の行へ戻さない */
+function restart() {
   sel = 0
   follow.reset()
-  // 別の一覧は先頭から（Screener・Watchlist の restart と同じく、リンク先が変わるまでリンク先の行へ戻さない）
   linkFollow.hold()
+  if (scroller) scroller.scrollTop = 0
+}
+function setGroup(g: BoardGroup | null) {
+  patchState(pane, { group: g ?? undefined })
+  restart()
   queueMicrotask(() => send(0))
 }
 function stepGroup(d: number) {
@@ -87,9 +92,7 @@ function stepGroup(d: number) {
 function sortBy(k: string) {
   const c = COLUMN_BY_ID.get(k)
   patchState(pane, { sort: !c?.sort || k === 'code' ? undefined : { k, dir: sort?.k === k ? -sort.dir : -1 } })
-  sel = 0
-  follow.reset()
-  linkFollow.hold()
+  restart()
 }
 async function pickColumns() {
   const ids = await chooseColumns(allCols)
@@ -201,7 +204,7 @@ $effect(() => {
         <tr>
           {#each cols as c, i (c.id)}
             <th class={{ l: c.l, cur: i === col && app.focus === pane.id }} onclick={() => sortBy(c.id)}>
-              {c.label()}{sort?.k === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
+              <SortHead label={c.label()} l={c.l} dir={sort?.k === c.id && sort.dir} />
             </th>
           {/each}
         </tr>
