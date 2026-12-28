@@ -56,6 +56,9 @@ async function dragHeader(src: Locator, to: Locator, pos: { x: number; y: number
   await src.locator('.ph').dragTo(to, { sourcePosition: { x: 60, y: 8 }, targetPosition: pos, force: true })
 }
 
+/** 動きの途中を確かめるときの長さ。混んだマシンでも、見に行く前に終わらない（終わりを待つテストでは finish で終わらせる） */
+const HOLD = '60s'
+
 test.describe('ドラッグで落とす位置（FR-L2）', () => {
   for (const side of ['left', 'right', 'top', 'bottom'] as const) {
     test(`ペインを別のペインの${{ left: '左', right: '右', top: '上', bottom: '下' }[side]}端に落とすと、そのペインの半分に入る`, async ({
@@ -620,7 +623,7 @@ test.describe('最大化とタブの動き（FR-L3・FR-V9）', () => {
     const { page } = await start()
     await tab(page, 'market')
     await motionDone(page)
-    await page.addStyleTag({ content: ':root { --motion-view: 1500ms !important; }' })
+    await page.addStyleTag({ content: `:root { --motion-view: ${HOLD} !important; }` })
     const playing = () =>
       page.locator('.main').evaluate((m) =>
         m
@@ -685,11 +688,14 @@ test.describe('ドロワー・動きを減らす・表示倍率・全画面（FR
     await expect(page.locator('.dock.pinned')).toHaveCount(1)
     await motionDone(page)
     await frame(page)
-    await page.addStyleTag({ content: ':root { --motion-view: 1500ms !important; }' })
+    await page.addStyleTag({ content: `:root { --motion-view: ${HOLD} !important; }` })
     // スクリーナー（2 枚目・最後）から Ctrl+Tab → ウォッチリスト（1 枚目）へ折り返す。進む向き（右から）で入る
     await keys(page, 'Control+Tab')
     await expect(page.locator('.dock > .panel > .tabs > [aria-selected="true"]')).toContainText('ウォッチリスト')
     await expect.poll(() => page.locator('.dock > .panel > .body').evaluateAll(firstX)).toEqual(['translateX(16px)'])
+    await page.evaluate(() => {
+      for (const a of document.getAnimations()) if (a.id === 'view-in') a.finish()
+    })
     await motionDone(page)
     const under = () =>
       page.evaluate(() => {
@@ -710,7 +716,7 @@ test.describe('ドロワー・動きを減らす・表示倍率・全画面（FR
     await expect(page.locator('.dock.pinned')).toHaveCount(1)
     await motionDone(page)
     await frame(page)
-    await page.addStyleTag({ content: ':root { --motion-view: 1500ms !important; --motion-tab: 1500ms !important; }' })
+    await page.addStyleTag({ content: `:root { --motion-view: ${HOLD} !important; --motion-tab: ${HOLD} !important; }` })
     await keys(page, 'Control+Shift+Digit3')
     await expect(page.locator('.dock > .panel > .tabs > [aria-selected="true"]')).toContainText('スクリーナー')
     // 作業域は動くが、ドロワーは動かない
@@ -745,7 +751,7 @@ test.describe('ドロワー・動きを減らす・表示倍率・全画面（FR
     await expect.poll(() => page.evaluate(() => Number(document.documentElement.style.zoom) || 1)).toBeGreaterThan(1.1)
     const pane = page.locator('.pane.focused')
     const before = await pane.evaluate((e) => e.getBoundingClientRect().toJSON())
-    await page.addStyleTag({ content: ':root { --motion-max: 3000ms !important; }' })
+    await page.addStyleTag({ content: `:root { --motion-max: ${HOLD} !important; }` })
     await keys(page, 'Control+Shift+Enter')
     await expect(page.locator('.pane.maxed')).toHaveCount(1)
     // 動きを始めの位置で止めて、見た目の矩形が元のペインに重なることを確かめる
@@ -784,7 +790,7 @@ test.describe('ドロワー・動きを減らす・表示倍率・全画面（FR
     await expect(page.locator('.dock.pinned')).toHaveCount(1)
     await motionDone(page)
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(0)))))
-    await page.addStyleTag({ content: ':root { --motion-view: 3000ms !important; }' })
+    await page.addStyleTag({ content: `:root { --motion-view: ${HOLD} !important; }` })
     await keys(page, 'Control+Tab') // 右から 16px 滑り込む
     // 動きを始めの位置（右へ 16px ずれた位置）で止め、枠のすぐ右（本体の上）にドロワーの中身が描かれていないことを見る
     const outside = await page.evaluate(() => {
@@ -854,7 +860,7 @@ test.describe('最大化したままほかの操作をすると、結果が見�
     test(`${how}に分割して最大化を解くと、ペインが作り直されても新しい場所へ戻る動きが付く`, async ({ start }) => {
       const { page } = await start()
       await maximize(page)
-      await page.addStyleTag({ content: ':root { --motion-restore: 3000ms !important; }' })
+      await page.addStyleTag({ content: `:root { --motion-restore: ${HOLD} !important; }` })
       await keys(page, key)
       await splitPick(page)
       await expect(page.locator('.pane.maxed')).toHaveCount(0)
