@@ -30,7 +30,7 @@
 長期投資家向けに、日足・週足・月足（上場以来の月次系列）、実績利回り、配当の履歴を中心に作っています。
 すべての操作がキーボードだけで行えます。
 
-現在は**ベータ版**です。不具合や使いにくいところがあれば、[Issues](https://github.com/kurouna/elecxstock/issues) で知らせてください。
+不具合や使いにくいところがあれば、[Issues](https://github.com/kurouna/elecxstock/issues) で知らせてください。
 
 > **注意**
 >
@@ -209,7 +209,7 @@ Once imported, you can change conditions as often as you like and get results ri
 It is built for long-term investors: daily, weekly and monthly bars (a monthly series since listing), trailing yield and dividend history.
 Everything can be done with the keyboard alone.
 
-This is a **beta**. Please report bugs and rough edges in [Issues](https://github.com/kurouna/elecxstock/issues).
+Please report bugs and rough edges in [Issues](https://github.com/kurouna/elecxstock/issues).
 
 > **Notice**
 >
