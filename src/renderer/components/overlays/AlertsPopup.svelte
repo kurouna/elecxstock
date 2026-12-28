@@ -75,6 +75,12 @@ function switchTab(to: 'alerts' | 'history') {
   sel = 0
   if (body) body.scrollTop = 0
 }
+/** 「成立中だけ」（Ctrl+Shift+F・チェックボックス）。先頭の行から選び直す */
+function toggleMet() {
+  onlyMet = !onlyMet
+  sel = 0
+  if (body) body.scrollTop = 0
+}
 async function scrollSel() {
   await tick()
   body?.querySelector('tr.sel')?.scrollIntoView({ block: 'nearest' })
@@ -98,8 +104,7 @@ function key(e: KeyboardEvent) {
   else if (k === 'Home') sel = 0
   else if (k === 'End') sel = Math.max(0, rows - 1)
   else if (ctrl && e.shiftKey && e.code === 'KeyF') {
-    onlyMet = !onlyMet
-    sel = 0
+    toggleMet()
   } else if (ctrl && !e.shiftKey && !e.altKey && e.code === 'KeyZ' && canUndoRemoveAlert()) void undoRemoveAlert()
   else if (ctrl || e.altKey) return
   else if (e.code === 'KeyH') switchTab(tab === 'alerts' ? 'history' : 'alerts')
@@ -131,7 +136,7 @@ onMount(() => root?.focus())
       </button>
     </div>
     {#if tab === 'alerts'}
-      <label class="only"><input type="checkbox" tabindex="-1" bind:checked={onlyMet} /> {t('al.onlyMet')}</label>
+      <label class="only"><input type="checkbox" tabindex="-1" checked={onlyMet} onchange={toggleMet} /> {t('al.onlyMet')}</label>
       <button type="button" tabindex="-1" class="btn add" onclick={create}>＋ {t('al.add')}</button>
     {/if}
     <button type="button" tabindex="-1" class="close" aria-label={t('cmd.hint.close')} onclick={closeOverlay}>✕</button>

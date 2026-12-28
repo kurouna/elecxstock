@@ -91,6 +91,7 @@ import {
 } from '../../stores/app.svelte'
 import { linkSymbol, type PaneNode, patchState, setLinkSymbol } from '../../stores/layout.svelte'
 import PaneHeader from '../PaneHeader.svelte'
+import SortHead from '../SortHead.svelte'
 
 let { pane }: { pane: PaneNode } = $props()
 const S = $derived(pane.state as Record<string, unknown>)
@@ -451,9 +452,10 @@ const steps = {
   sort: () => {
     if (tab === 'past') set({ psort: cycle(PAST_SORTS, psort as (typeof PAST_SORTS)[number]) })
     else set({ fsort: cycle(fwdSorts(settings.method), fsort) })
-    // 並べ替えは先頭から選び直す
+    // 並べ替えは先頭から選び直す（表を選んでいれば、先頭の行まで戻す）
     row = 0
     follow.reset()
+    scrollRow()
   },
 }
 
@@ -1173,7 +1175,7 @@ onMount(() =>
         <div class="tbl" bind:clientWidth={tableW}>
           <table class="grid-t">
             <thead>
-              <tr>{#each shownCols as c (c.id)}<th class={{ l: c.l }} style:width={c.w ? `${c.w}px` : undefined} title={c.id === 'cuts' ? t('sim.cutsHint') : undefined}>{c.label()}{(tab === 'past' ? psort : fsort) === c.id ? ' ▼' : ''}</th>{/each}</tr>
+              <tr>{#each shownCols as c (c.id)}<th class={{ l: c.l }} style:width={c.w ? `${c.w}px` : undefined} title={c.id === 'cuts' ? t('sim.cutsHint') : undefined}><SortHead label={c.label()} l={c.l} dir={(tab === 'past' ? psort : fsort) === c.id && -1} /></th>{/each}</tr>
             </thead>
             <tbody>
               {#each rows as id, i (id)}
@@ -2212,7 +2214,7 @@ onMount(() =>
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 数字は等幅・桁ぞろえ、見出しは上に貼りつく（以前は app.css の .grid th・td が漏れて当たっていた。銘柄名の列は本文の文字） */
+  /* 数字は等幅・桁ぞろえ（以前は app.css の .grid th・td が漏れて当たっていた。銘柄名の列は本文の文字） */
   .grid-t td {
     font-family: var(--mono);
     font-variant-numeric: tabular-nums;
@@ -2223,11 +2225,11 @@ onMount(() =>
   .grid-t th {
     color: var(--text-3);
     font-weight: 400;
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--panel);
     border-bottom: 1px solid var(--line);
+  }
+  /* 先頭の行へ戻ったら、列の見出しも見せる（表はペインごとスクロールし、見出しは貼り付かない） */
+  .grid-t tbody tr:first-child {
+    scroll-margin-top: var(--row);
   }
   .grid-t tr:hover td {
     background: var(--hover);

@@ -1,4 +1,4 @@
-// 一覧のスクロールと見出し（FR-V2, FR-SC3, FR-MB4, FR-BR3, FR-BR4, FR-AL7, FR-PF6, FR-NW1）: 並べ替えると先頭に戻り、キーで上へ戻っても、
+// 一覧のスクロールと見出し（FR-V2, FR-SC3, FR-MB4, FR-BR3, FR-BR4, FR-AL7, FR-PF6, FR-NW1, FR-SIM5）: 並べ替えると先頭に戻り、キーで上へ戻っても、
 // 選んだ行が貼り付いた見出しに隠れない。ウォッチリストは watchlist.spec.ts、保有は holdings.spec.ts。値はスタブ（架空）
 import {
   covered,
@@ -13,7 +13,18 @@ import {
   TEST_NOW,
   tab,
   test,
+  watchlists,
 } from './support'
+
+const alert = (code: string, value: number) => ({
+  id: `a${code}`,
+  target: { kind: 'symbol', id: `JP:${code}` },
+  conditions: [{ field: 'price.close', op: '>=', value }],
+  basis: '2026-11-13',
+  repeat: false,
+  enabled: true,
+  created: TEST_NOW,
+})
 
 test.describe('並べ替えたら先頭から・見出しに隠れない（FR-V2, FR-SC3, FR-MB4, FR-BR3, FR-BR4）', () => {
   for (const [name, widget, state] of [
@@ -29,7 +40,7 @@ test.describe('並べ替えたら先頭から・見出しに隠れない（FR-V2
     })
 })
 
-test.describe('ほかの一覧でも、選んだ行が見出し・合計に隠れない（FR-AL7, FR-PF6, FR-NW1）', () => {
+test.describe('ほかの一覧でも、選んだ行が見出し・合計に隠れない（FR-AL7, FR-PF6, FR-NW1, FR-SIM5）', () => {
   test('ポートフォリオの表（分類ごとの資産・配当の一覧）', async ({ start }) => {
     const { page } = await start({ user: { holdings: holdings(SCROLL_CODES.map((code) => ({ code, quantity: 100, avgCost: 100 }))) } })
     await tab(page, 'folio')
@@ -53,16 +64,55 @@ test.describe('ほかの一覧でも、選んだ行が見出し・合計に隠�
     }
   })
 
+  test('配当シミュレータの表: 並べ替え・Home で、列の見出しと先頭の行が見える', async ({ start }) => {
+    const { page } = await start({
+      layout: freeTab(pane('divsim', { src: 'favorites', scope: 'group' })),
+      viewport: { width: 1200, height: 420 },
+      user: { watchlists: watchlists({ favorites: SCROLL_CODES }) },
+    })
+    const s = page.locator('[data-widget="divsim"]')
+    await focusPane(page, s)
+    const rows = s.locator('.c-table tr[data-id]')
+    const first = async (what: string) => {
+      await expect(rows.first(), what).toHaveClass(/sel/)
+      await expect(rows.first(), what).toBeInViewport({ ratio: 1 })
+      await expect(s.locator('.c-table thead'), what).toBeInViewport({ ratio: 0.9 })
+      expect(await covered(s), what).toBeLessThanOrEqual(1)
+    }
+    for (const t of ['過去', 'これから']) {
+      if (t === 'これから') await keys(page, 'Escape', 'PageDown')
+      await expect(rows.nth(20)).toBeAttached({ timeout: 15_000 })
+      for (const k of ['s', 'Home']) {
+        await keys(page, 'End')
+        await expect(rows.last()).toBeInViewport({ ratio: 1 })
+        await keys(page, k)
+        await first(`${t} ${k}`)
+      }
+      // 並べ替えている列に ▼ が 1 つだけ付き、切れない
+      await expect(s.locator('.c-table th').filter({ hasText: '▼' })).toHaveCount(1)
+      expect(
+        await s.locator('.c-table th .nm').evaluateAll((a) => a.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)),
+      ).toEqual([])
+    }
+  })
+
+  test('アラートの「成立中だけ」を押すと、先頭の行を選び直す', async ({ start }) => {
+    const alerts = SCROLL_CODES.map((code, i) => alert(code, i % 2 ? 1 : 9_999_999))
+    const alertState = Object.fromEntries(alerts.map((a, i) => [a.id, { met: i % 2 === 1, asOf: '2026-11-13' }]))
+    const { page } = await start({ user: { alerts, alertState } })
+    await keys(page, 'Control+Alt+l')
+    const rows = page.locator('.dialog.alerts tbody tr')
+    await expect(rows).toHaveCount(alerts.length)
+    await keys(page, 'End')
+    await expect(rows.last()).toHaveClass(/sel/)
+    await page.locator('.dialog.alerts .only').click()
+    await expect(rows).toHaveCount(alerts.length / 2)
+    await expect(rows.first()).toHaveClass(/sel/)
+    await expect(rows.first()).toBeInViewport({ ratio: 1 })
+  })
+
   test('アラートの一覧', async ({ start }) => {
-    const alerts = SCROLL_CODES.map((code) => ({
-      id: `a${code}`,
-      target: { kind: 'symbol', id: `JP:${code}` },
-      conditions: [{ field: 'price.close', op: '>=', value: 9_999_999 }],
-      basis: '2026-11-13',
-      repeat: false,
-      enabled: true,
-      created: TEST_NOW,
-    }))
+    const alerts = SCROLL_CODES.map((code) => alert(code, 9_999_999))
     const { page } = await start({ user: { alerts } })
     await keys(page, 'Control+Alt+l')
     const pop = page.locator('.dialog.alerts')
