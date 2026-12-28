@@ -1,11 +1,16 @@
 // アクションの登録表（§6.5, FR-KB4〜KB6）: すべてのアクションについて、キーが重ならない・上書きが効く（docs/testing.md の L2）
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { stubWindow } from '../../support/window'
 
 stubWindow()
 const { ACTIONS, conflicts, keyOf } = await import('../../../src/renderer/lib/commands')
 const { app } = await import('../../../src/renderer/stores/app.svelte')
 const { DICTS } = await import('../../../src/renderer/lib/i18n')
+
+const saved = { lang: app.settings.lang, keymap: app.settings.keymap }
+afterEach(() => {
+  Object.assign(app.settings, saved)
+})
 
 describe('アクションの登録表（FR-KB4〜KB6）', () => {
   it('ID が重ならず、日英の名前がある', () => {
@@ -15,7 +20,6 @@ describe('アクションの登録表（FR-KB4〜KB6）', () => {
       app.settings.lang = lang
       for (const a of ACTIONS) expect(a.label().length, `${lang} ${a.id}`).toBeGreaterThan(0)
     }
-    app.settings.lang = 'ja'
   })
   it('コマンドバーの別名（actAlias.<id>）は、どれも登録表のアクションのもの（FR-KB9。打ち間違いで効かない別名を作らない）', () => {
     const ids = new Set(ACTIONS.map((a) => a.id))

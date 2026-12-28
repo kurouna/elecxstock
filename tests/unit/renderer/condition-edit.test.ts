@@ -2,12 +2,17 @@
 // すべての指標で、表示が欠損（—）にならず、送っても値の形が壊れない（NaN・範囲外にならない）ことを確かめる
 import { FIELD_BY_ID, FIELDS, usable } from '@shared/fields'
 import type { Condition } from '@shared/types'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { stubWindow } from '../../support/window'
 
 stubWindow()
 const E = await import('../../../src/renderer/lib/conditionEdit')
 const { app } = await import('../../../src/renderer/stores/app.svelte')
+
+const settings = app.settings
+afterEach(() => {
+  app.settings = settings
+})
 
 const lists = [
   { id: 'favorites', builtin: 'favorites', name: { ja: '★お気に入り', en: '★ Favorites' }, items: [] },

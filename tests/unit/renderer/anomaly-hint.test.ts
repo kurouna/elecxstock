@@ -1,11 +1,15 @@
 // 異常値の「！」の説明に、取り直しの実際の操作を出す（FR-D5・FR-S7・FR-KB6）。キーの上書き・外したとき・言語で変わる（L4）
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { stubWindow } from '../../support/window'
 
 stubWindow()
 const { app } = await import('../../../src/renderer/stores/app.svelte')
 const { actionAliases, anomalyHint } = await import('../../../src/renderer/lib/commands')
 
+const settings = app.settings
+afterEach(() => {
+  app.settings = settings
+})
 beforeEach(() => {
   app.settings = { ...app.settings, lang: 'ja', keymap: {} }
 })

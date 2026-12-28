@@ -36,6 +36,9 @@ describe('ショートカット一覧の登録表（FR-KB7）', () => {
       else expect(keyCombos(r.keys ?? '', '').length, r.label[0]).toBeGreaterThan(0)
     }
   })
+  it('アクションの行は別名を持たない（別名は i18n の actAlias.<id> だけに書き、コマンドバーと共有する。FR-KB9）', () => {
+    expect(SHORTCUTS.filter((r) => r.act && r.alias).map((r) => r.act)).toEqual([])
+  })
   it('キーを持つアクションはすべて一覧に載る（レイアウトのプリセットは Ctrl+Shift+1–9 の 1 行）', () => {
     const listed = new Set(SHORTCUTS.flatMap((r) => (r.act ? [r.act] : [])))
     const ranged = (a: (typeof ACTIONS)[number]) => a.id.startsWith('layout.') && /^Ctrl\+Shift\+[1-9]$/.test(a.key ?? '')

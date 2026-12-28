@@ -201,12 +201,16 @@ export const ja = {
   'tf.M': '月足',
   'scr.noHits': '条件に合う銘柄はありません（条件をゆるめるか、Tab で条件へ移って変えます）',
   'act.newWindow': '新しいウィンドウ（フリー）を開く',
+  'actAlias.newWindow': 'マルチモニタ,multi-monitor',
   'act.nextWindow': '次のウィンドウに移動',
   'act.prevWindow': '前のウィンドウに移動',
   'act.openFree': 'フリー {n} を開く',
   'act.zoomIn': 'このウィンドウの文字を大きく',
+  'actAlias.zoomIn': '倍率,ズーム,zoom',
   'act.zoomOut': 'このウィンドウの文字を小さく',
+  'actAlias.zoomOut': '倍率,ズーム,zoom',
   'act.zoomReset': 'このウィンドウの文字の大きさを戻す',
+  'actAlias.zoomReset': '倍率,ズーム,zoom',
   'act.sendToFree': '選んだ銘柄をフリーのウィンドウへ送る',
   'win.freeTitle': 'フリー {n}',
   'win.freeHint': '2 枚目以降のモニタ用のウィンドウ。チャートを自由に並べる（1 枚目の一覧から銘柄をドラッグ、またはキーで送る）',
@@ -405,9 +409,10 @@ export const ja = {
   'act.layout': 'レイアウト: {name}',
   'act.max': 'ペインを最大化 / 戻す',
   'act.fav': 'お気に入りの切り替え',
+  'actAlias.fav': '★',
   'act.update': 'データを更新',
   'act.updateSel': '選択銘柄を取り直す',
-  'actAlias.refetch': '取り直し,再取得,更新',
+  'actAlias.refetch': '取り直し,再取得,更新,refetch',
   'act.universe': '銘柄一覧を更新',
   'act.settings': '設定を開く',
   'act.data': '設定: データの削除と取り直し',
@@ -415,6 +420,7 @@ export const ja = {
   'act.candle': 'ローソク足の色: 日本式 / 欧米式',
   'act.density': '行の高さ: 標準 / 詰める',
   'act.help': 'ショートカット一覧',
+  'actAlias.help': 'ヘルプ,help',
   'act.screens': 'スクリーニング条件を開く…',
   'act.resetSizes': 'サイズを元に戻す（今のレイアウト）',
   'act.resetLayout': 'このタブのレイアウトを初期状態に戻す…',
@@ -428,7 +434,9 @@ export const ja = {
   'act.exportUser': '利用者のデータを書き出す',
   'act.importUser': '利用者のデータを取り込む',
   'act.split': '右に分割',
+  'actAlias.split': 'ペインを追加,新しいペイン,ペインを増やす,add pane,new pane',
   'act.splitDown': '下に分割',
+  'actAlias.splitDown': 'ペインを追加,新しいペイン,ペインを増やす,add pane,new pane',
   'act.close': 'ペインを閉じる',
   'act.more': 'その他の操作',
   'act.alertNew': 'アラートを作る',
@@ -730,6 +738,7 @@ export const ja = {
   'actAlias.refetchList': '取り直し,再取得,更新',
   'act.theme': 'テーマの切り替え（ダーク / ライト）',
   'act.privacy': 'プライバシーモードの切り替え（保有の金額と数量を隠す）',
+  'actAlias.privacy': '金額を隠す',
   'top.privacyOff': 'プライバシーモード: オフ（押すと保有の金額と数量を隠す）',
   'top.privacyOn': 'プライバシーモード: オン（保有の金額と数量を隠しています）',
   'act.toDrawer': 'ペインを左のドロワーに移す',
@@ -1931,12 +1940,16 @@ export const en: Record<Key, string> = {
   'tf.M': 'Monthly',
   'scr.noHits': 'No symbols match (loosen the conditions; Tab moves to them)',
   'act.newWindow': 'Open a new (Free) window',
+  'actAlias.newWindow': 'マルチモニタ,multi-monitor',
   'act.nextWindow': 'Next window',
   'act.prevWindow': 'Previous window',
   'act.openFree': 'Open Free {n}',
   'act.zoomIn': 'Larger text in this window',
+  'actAlias.zoomIn': '倍率,ズーム,zoom',
   'act.zoomOut': 'Smaller text in this window',
+  'actAlias.zoomOut': '倍率,ズーム,zoom',
   'act.zoomReset': 'Reset text size in this window',
+  'actAlias.zoomReset': '倍率,ズーム,zoom',
   'act.sendToFree': 'Send selected symbols to the Free window',
   'win.freeTitle': 'Free {n}',
   'win.freeHint': 'A window for extra monitors: arrange charts freely (drag symbols from the main window lists or send them by key)',
@@ -2135,9 +2148,10 @@ export const en: Record<Key, string> = {
   'act.layout': 'Layout: {name}',
   'act.max': 'Maximize / restore pane',
   'act.fav': 'Toggle favorite',
+  'actAlias.fav': '★',
   'act.update': 'Update data',
   'act.updateSel': 'Refetch the selected symbol',
-  'actAlias.refetch': 'reload,redownload,re-fetch,update,取り直し',
+  'actAlias.refetch': 'reload,redownload,re-fetch,update,取り直し,再取得',
   'act.universe': 'Update the universe',
   'act.settings': 'Open settings',
   'act.data': 'Settings: delete & refetch data',
@@ -2145,6 +2159,7 @@ export const en: Record<Key, string> = {
   'act.candle': 'Candle colors: Japanese / Western',
   'act.density': 'Row height: normal / compact',
   'act.help': 'Keyboard shortcuts',
+  'actAlias.help': 'ヘルプ,help',
   'act.screens': 'Open screen…',
   'act.resetSizes': 'Reset pane sizes (this layout)',
   'act.resetLayout': 'Reset this tab’s layout to preset…',
@@ -2158,7 +2173,9 @@ export const en: Record<Key, string> = {
   'act.exportUser': 'Export user data',
   'act.importUser': 'Import user data',
   'act.split': 'Split right',
+  'actAlias.split': 'ペインを追加,新しいペイン,ペインを増やす,add pane,new pane',
   'act.splitDown': 'Split down',
+  'actAlias.splitDown': 'ペインを追加,新しいペイン,ペインを増やす,add pane,new pane',
   'act.close': 'Close pane',
   'act.more': 'More actions',
   'act.alertNew': 'Create alert',
@@ -2462,6 +2479,7 @@ export const en: Record<Key, string> = {
   'actAlias.refetchList': 'reload,redownload,re-fetch,update,取り直し',
   'act.theme': 'Toggle theme (dark / light)',
   'act.privacy': 'Toggle privacy mode (hide holding amounts and quantities)',
+  'actAlias.privacy': '金額を隠す',
   'top.privacyOff': 'Privacy mode: off (click to hide holding amounts and quantities)',
   'top.privacyOn': 'Privacy mode: on (holding amounts and quantities are hidden)',
   'act.toDrawer': 'Move pane to left drawer',
@@ -3462,6 +3480,13 @@ export const en: Record<Key, string> = {
 }
 
 export const DICTS = { ja, en }
+/** アクションを探すときの別名（actAlias.<id>。カンマ区切り。無ければ空）。コマンドバーと F1 の一覧が共有する */
+export function actAliases(id: string, lang: keyof typeof DICTS): string[] {
+  return ((DICTS[lang] as Record<string, string | undefined>)[`actAlias.${id}`] ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
 export function format(s: string, args?: Record<string, string | number>): string {
   if (!args) return s
   return s.replace(/\{(\w+)\}/g, (_, k: string) => String(args[k] ?? `{${k}}`))

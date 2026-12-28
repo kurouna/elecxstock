@@ -1,5 +1,5 @@
 // ニュースの画面の状態（src/renderer/news/store.svelte.ts）: 表示言語を Core に伝える（L2。Core にはつながず、呼び出しを記録する）
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const calls: { method: string; params: unknown }[] = []
 vi.stubGlobal('window', {
@@ -16,6 +16,11 @@ vi.stubGlobal('window', {
 vi.stubGlobal('document', { querySelector: () => null, activeElement: null, visibilityState: 'visible', addEventListener: () => {} })
 const { app } = await import('../../../src/renderer/stores/app.svelte')
 const { loadNews } = await import('../../../src/renderer/news/store.svelte')
+
+const lang = app.settings.lang
+afterEach(() => {
+  app.settings.lang = lang
+})
 
 describe('FR-NW1 表示言語の切り替え（ペインを開いていないとき）', () => {
   it('ニュースを読み直すとき、今の表示言語を Core に先に伝える（設定の「ニュース」だけを開いても通信先が表示言語に合う）', async () => {

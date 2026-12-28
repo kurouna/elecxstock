@@ -5,6 +5,7 @@
 import { type Match, matchText } from '@shared/match'
 import { NEWS_SHORTCUTS } from '../news/help'
 import type { WidgetId } from '../stores/layout.svelte'
+import { actAliases } from './i18n'
 import { keyHits } from './keys'
 
 export const SECTIONS = [
@@ -50,7 +51,7 @@ export interface ShortcutRow {
   keys?: string
   /** アクションの ID（キーは keyOf で今の割り当てを出す。割り当てを変えられる） */
   act?: string
-  /** 探すときの別名 */
+  /** 探すときの別名（ペインの中のキーの行だけ。act の行は i18n の actAlias.<act> に書き、コマンドバーと共有する） */
   alias?: readonly string[]
 }
 
@@ -78,7 +79,7 @@ const A = (act: string) => ({ act })
 // ---- 全体
 let r = sec('general', ['アプリ', 'App'])
 r(['コマンドバー', 'Command bar'], 'Ctrl+K', ['パレット', 'palette', '検索'])
-r(['ショートカット一覧', 'Shortcuts'], A('help'), ['ヘルプ', 'help'])
+r(['ショートカット一覧', 'Shortcuts'], A('help'))
 r(['設定（キーの割り当ても）', 'Settings (incl. key bindings)'], A('settings'))
 r(['閉じる・戻す', 'Close or go back'], 'Esc')
 r(['アプリを終了', 'Quit'], A('quit'))
@@ -86,10 +87,10 @@ r = sec('general', ['銘柄', 'Symbols'])
 r(['銘柄ジャンプ', 'Symbol jump'], '1–9', ['コードで開く'])
 r(['ジャンプの候補をお気に入りに追加', 'Jump: add to favorites'], 'Ctrl+D')
 r(['ジャンプの候補を見ているリストに足す', 'Jump: add to the focused list'], 'Ctrl+Enter')
-r(['お気に入り', 'Favorite'], A('fav'), ['★'])
+r(['お気に入り', 'Favorite'], A('fav'))
 r(['ウォッチリストに追加', 'Add to watchlist'], A('addTo'))
 r(['データ更新', 'Update data'], A('update'))
-r(['選択銘柄を取り直す', 'Refetch the selected symbol'], A('refetch'), ['取り直し', '再取得', 'refetch'])
+r(['選択銘柄を取り直す', 'Refetch the selected symbol'], A('refetch'))
 r = sec('general', ['ペインとレイアウト', 'Panes and layout'])
 r(['ペイン間の移動', 'Move between panes'], 'Alt+← / Alt+→ / Alt+↑ / Alt+↓')
 r(['ペインを順に巡る', 'Cycle panes'], 'F6 / Shift+F6')
@@ -116,20 +117,20 @@ r(['メニューの中: 削除（2 回押す）', 'In the menu: delete (press tw
 r(['消したページを元に戻す（10 秒間）', 'Restore a deleted page (10 s)'], 'Ctrl+Z')
 r = sec('general', ['ウィンドウ', 'Windows'])
 r(['全画面', 'Full screen'], A('fullscreen'))
-r(['新しいフリーのウィンドウ（2 枚目のモニタ用）', 'New Free window (for a second monitor)'], A('newWindow'), ['マルチモニタ'])
+r(['新しいフリーのウィンドウ（2 枚目のモニタ用）', 'New Free window (for a second monitor)'], A('newWindow'))
 r(['次のウィンドウに移動', 'Next window'], A('nextWindow'))
 r(['前のウィンドウに移動', 'Previous window'], A('prevWindow'))
 r(['選んだ銘柄をフリーのウィンドウへ送る', 'Send selection to a Free window'], A('sendToFree'))
-r(['このウィンドウの文字を大きく', 'Larger text (this window)'], A('zoomIn'), ['倍率', 'ズーム', 'zoom'])
-r(['このウィンドウの文字を小さく', 'Smaller text (this window)'], A('zoomOut'), ['倍率', 'ズーム', 'zoom'])
-r(['このウィンドウの文字の大きさを戻す', 'Reset text size (this window)'], A('zoomReset'), ['倍率', 'ズーム', 'zoom'])
+r(['このウィンドウの文字を大きく', 'Larger text (this window)'], A('zoomIn'))
+r(['このウィンドウの文字を小さく', 'Smaller text (this window)'], A('zoomOut'))
+r(['このウィンドウの文字の大きさを戻す', 'Reset text size (this window)'], A('zoomReset'))
 r(['ウィンドウを閉じる', 'Close window'], 'Alt+F4')
 r(['別のモニタに移す', 'Move to another monitor'], 'Win+Shift+← / Win+Shift+→')
 r = sec('general', ['アラートと保有', 'Alerts and holdings'])
 r(['フォーカス中の銘柄でアラートを作る', 'Create an alert for the focused symbol'], A('alertNew'))
 r(['アラートの一覧と履歴', 'Alerts and history'], A('alerts'))
 r(['消したアラートを戻す', 'Undo alert removal'], 'Ctrl+Z')
-r(['プライバシーモード（保有の金額と数量を隠す）', 'Privacy mode (hide holding amounts and quantities)'], A('privacy'), ['金額を隠す'])
+r(['プライバシーモード（保有の金額と数量を隠す）', 'Privacy mode (hide holding amounts and quantities)'], A('privacy'))
 
 // ---- 一覧
 r = sec('list', ['行と列', 'Rows and columns'])
@@ -446,7 +447,8 @@ export function filterShortcuts(
       if (keyHits(keys, o.combo)) out.push({ row, ranges: [] })
       continue
     }
-    const m = matchText(o.q, row.label[li], [...(row.alias ?? []), row.grp[li], keys, keys.replace(/\+/g, ' ')])
+    const alias = row.act ? actAliases(row.act, o.lang) : (row.alias ?? [])
+    const m = matchText(o.q, row.label[li], [...alias, row.grp[li], keys, keys.replace(/\+/g, ' ')])
     if (m) out.push({ row, ranges: m.ranges })
   }
   return out
